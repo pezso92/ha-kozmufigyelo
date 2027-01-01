@@ -34,3 +34,7 @@ python -m pytest -q
 ```
 
 A tesztek a megfigyelt oldalszerkezetet, valódi címeket és rövidített előnézeteket használnak. Az élő weboldalt nem érik el.
+
+## Licenc
+
+[MIT](LICENSE). A licenc a kódra vonatkozik, a DPMV közleményeinek tartalmára nem.
