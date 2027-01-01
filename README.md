@@ -12,12 +12,14 @@ Home Assistant egyedi integráció a DPMV nyilvános híroldalának település 
 4. **Beállítások → Eszközök és szolgáltatások → Integráció hozzáadása → Közműfigyelő**. Add meg a település nevét (pl. Szigethalom), és a vizsgált hírlistaoldalak számát (1–3).
 5. A létrejövő eszközön megtalálható a legutóbbi találat, a megvizsgált oldalakon talált közlemények száma és az utolsó sikeres frissítés ideje. A legutóbbi találat attribútumai tartalmazzák a címeket, közzétételi időpontokat, előnézeteket és linkeket, legfeljebb 20 találatig.
 
-Frissítés hatóránként. Az első oldal hibája esetén a találati entitások elérhetetlenné válnak; ez nem jelent nulla találatot. Ha csak egy későbbi oldal hibázik, az elérhető oldalak eredménye részleges: az entitások `complete` attribútuma hamis, a `failed_pages` felsorolja a hibás oldalakat. A találatok száma ilyenkor csak az elért oldalakra vonatkozik. Az utolsó teljes sikeres frissítés ideje hiba esetén is megmarad a futó integrációban; újraindítás után az első teljes frissítésig ismeretlen lehet. Az integráció a megadott települést helyben hasonlítja össze a letöltött oldalakkal; a településnevet nem küldi a DPMV-nek lekérdezési paraméterként.
+Frissítés hatóránként. Ha az első oldal hibás, a találati entitások elérhetetlenné válnak; ez nem jelent nulla találatot. Ha későbbi oldal hibázik, vagy felismerhetetlen közleményeket kellett kihagyni, az eredmény részleges: az entitások `complete` attribútuma hamis, a `failed_pages` felsorolja a hibás oldalakat, a `unreadable_notices` pedig a kihagyott közlemények számát mutatja. Az utolsó teljes sikeres frissítés ideje hiba esetén is megmarad a futó integrációban; újraindítás után az első teljes frissítésig ismeretlen lehet. Az integráció a megadott települést helyben hasonlítja össze a letöltött oldalakkal; a településnevet nem küldi a DPMV-nek lekérdezési paraméterként.
 
 ## Korlátok
 
-- Ez előzetes fejlesztői kiadás; valódi Home Assistant-példányon és közvetlen élő HTTP-lekéréssel még nem teszteltük.
-- Csak a kiválasztott legfeljebb három hírlistaoldalt vizsgálja, a teljes cikkeket, PDF-eket és képeket nem. A település nevének a címben vagy a rövid előnézetben külön szóként kell szerepelnie; ragozott melléknévi alakok (pl. „szigethalmi”) nem garantáltak. Ékezet és kis-/nagybetű figyelmen kívül marad.
+- Ez előzetes fejlesztői kiadás. Az automatikus tesztek Home Assistant 2025.12.5 és 2026.12.3 alatt, helyi tesztoldallal futnak. A DPMV oldalának közvetlen lekérését a Home Assistantból még nem igazoltuk.
+- Csak a kiválasztott legfeljebb három hírlistaoldalt vizsgálja, a teljes cikkeket, PDF-eket és képeket nem. A település nevének a címben vagy a rövid előnézetben kell szerepelnie. A gyakori ragozott alakokat is felismeri (pl. „Pécelen”, „délegyházi”, „szigethalmi”), de nem mindegyiket. Az utcaneveket (pl. „Kerepesi út”) kihagyja. Ékezet és kis-/nagybetű figyelmen kívül marad.
+- A településnevet nem tartalmazó, általános közleményekre (pl. vízkorlátozás) nem jelez.
+- Ha egy közlemény nem olvasható ki, az integráció kihagyja, a naplóban figyelmeztet, és a legutóbbi találat `unreadable_notices` attribútumában megszámolja. Ha a közlemények több mint fele ilyen, a frissítés hibás.
 - Közlemények között nem csak vízhiány szerepelhet; a régi bejegyzések is láthatók maradhatnak. A szám nem aktív hibák száma, és a találat nélküli eredmény nem bizonyítja, hogy nincs kimaradás.
 - A közzétételi idő a forrás helyi ideje, nem az esemény kezdete vagy vége. Nincs automatikus időpontkinyerés, naptár, értesítés vagy címre vonatkozó egyezés.
 - Az E.ON, MVM, OPUS, Fővárosi Vízművek és FGSZ forrása nincs implementálva. Szolgáltatói adatokat külső API-nak feltételezni csak további technikai és feltételvizsgálat után lehet.
@@ -25,4 +27,11 @@ Frissítés hatóránként. Az első oldal hibája esetén a találati entitáso
 
 ## Teszt
 
-A projekt gyökeréből: `python3 -m unittest discover -s tests -v`. A tesztek szintetikus példákon ellenőrzik a kinyerést és a hibás forrást; nem helyettesítik a Home Assistanton végzett integrációs tesztet.
+```
+python -m pip install homeassistant pytest pytest-asyncio ruff
+ruff check custom_components tests
+python -m pytest -q
+```
+
+A tesztek a megfigyelt oldalszerkezetet, valódi címeket és rövidített előnézeteket használnak. Az élő weboldalt nem érik el.
+

@@ -22,6 +22,8 @@ EXPECTED_ERRORS = (aiohttp.ClientError, TimeoutError, ValueError, UnicodeError)
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     session = async_get_clientsession(hass)
 
+    page_invalid = {}
+
     async def fetch_page(page):
         async with asyncio.timeout(25):
             async with session.get('https://dpmv.hu/hirek', params={'oldal': page}, allow_redirects=False) as response:
@@ -33,24 +35,31 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                     if len(body) > MAX_BYTES:
                         raise ValueError('response too large')
                 html = body.decode('utf-8-sig')
-        return await hass.async_add_executor_job(parse_listing, html)
+        listing = await hass.async_add_executor_job(parse_listing, html)
+        page_invalid[page] = listing.invalid
+        return listing.notices
 
     async def update():
         try:
             all_notices, failed = await collect_pages(entry.data[CONF_PAGES], fetch_page, EXPECTED_ERRORS)
         except EXPECTED_ERRORS as err:
             raise UpdateFailed(f'DPMV first page unavailable: {err}') from err
+        invalid = sum(page_invalid.get(page, 0) for page in range(1, entry.data[CONF_PAGES] + 1) if page not in failed)
         if failed:
             _LOGGER.warning('DPMV listing incomplete; failed page numbers: %s', failed)
+        if invalid:
+            _LOGGER.warning('%s DPMV notices could not be read and were skipped', invalid)
         selected = sorted((n for n in all_notices if matches(n, entry.data[CONF_TOWN])), key=lambda n: n.published, reverse=True)
         previous = coordinator.data or {}
         now = dt_util.utcnow()
+        complete = not failed and not invalid
         return {
             'notices': selected,
-            'checked': previous.get('checked') if failed else now,
+            'invalid': invalid,
+            'checked': now if complete else previous.get('checked'),
             'attempted': now,
             'failed_pages': failed,
-            'complete': not failed,
+            'complete': complete,
         }
 
     coordinator = DataUpdateCoordinator(hass, logger=_LOGGER, name=f'Közműfigyelő {entry.data[CONF_TOWN]}', update_method=update, update_interval=timedelta(hours=6))

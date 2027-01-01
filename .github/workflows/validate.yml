@@ -1,0 +1,35 @@
+name: Validate
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Oldest supported version, as in hacs.json.
+          - homeassistant: "2025.12.5"
+            python: "3.13"
+          - homeassistant: "2026.12.3"
+            python: "3.14"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install test dependencies
+        run: python -m pip install "homeassistant==${{ matrix.homeassistant }}" pytest pytest-asyncio ruff
+      - name: Lint
+        run: ruff check custom_components tests
+      - name: Test
+        run: python -m pytest -q
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master

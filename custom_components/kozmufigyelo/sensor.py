@@ -36,5 +36,5 @@ class NoticeSensor(CoordinatorEntity, SensorEntity):
         data = self.coordinator.data
         attrs = {'source_available': self.coordinator.last_update_success, 'complete': data['complete'] and self.coordinator.last_update_success, 'failed_pages': data['failed_pages'], 'attempted_utc': data['attempted'].isoformat()}
         if self.kind == 'latest':
-            attrs.update({'town': self.entry.data[CONF_TOWN], 'pages_checked': self.entry.data[CONF_PAGES], 'coverage': 'listing_title_and_excerpt_only', 'notices': [{'title': n.title, 'url': n.url, 'published_local': n.published, 'excerpt': n.excerpt} for n in data['notices'][:20]]})
+            attrs.update({'unreadable_notices': data['invalid'], 'town': self.entry.data[CONF_TOWN], 'pages_checked': self.entry.data[CONF_PAGES], 'coverage': 'listing_title_and_excerpt_only', 'notices': [{'title': n.title, 'url': n.url, 'published_local': n.published, 'excerpt': n.excerpt} for n in data['notices'][:20]]})
         return attrs
