@@ -16,6 +16,7 @@ Magyar közműszolgáltatók nyilvános közleményei a Home Assistantban, telep
 
 - **Településfigyelés:** a közlemények címében és rövid előnézetében keresi a megadott települést.
 - **Magyar ragozás:** a gyakori alakokat is felismeri, például „Pécelen”, „délegyházi”, „szigethalmi”. Az olyan utcanevek, mint a „Kerepesi út”, nem számítanak találatnak.
+- **Értesíthető:** új közleménykor eseményt küld, amelyre automatizmust építhetsz.
 - **Több település:** mindegyik külön eszközként vehető fel.
 - **Hibajelzés:** az első oldal hibájánál a találati szenzorok elérhetetlenek, a korábbi teljes letöltés időpontja látható marad.
 - **Helyi szűrés:** a település nevét nem küldi el a szolgáltatónak.
@@ -58,6 +59,39 @@ Korábbi Home Assistant-verzión a kézi telepítés is használható.
 Az adatok 6 óránként frissülnek.
 
 Ha egy későbbi oldal nem érhető el, a korábban letöltött oldalt a futás idejére megőrzi. Az eredmény ilyenkor vagy kihagyott közlemény esetén hiányos: `complete: false`; a `failed_pages` a hibás oldalakat sorolja fel. A `checked` az összes oldal legutóbbi sikeres letöltésének ideje, nem garantálja minden közlemény olvashatóságát. Újraindítás után az ideiglenes oldaltár és az időpont törlődik.
+
+## Új közlemény esemény
+
+Az **Új közlemény** eseményentitás minden új, a településre illeszkedő közleménynél egyszer jelez. Attribútumai: `town`, `title`, `url`, `published_local`, `excerpt`.
+
+- Az első beolvasás nem küld eseményt, csak megjegyzi a már meglévő közleményeket.
+- A megjegyzett állapot túléli az újraindítást. A leállás alatt megjelent közleményeket indulás után jelzi, ha még szerepelnek a vizsgált oldalakon.
+- Egy helyreállt oldalról előkerülő régi közlemény nem számít újnak.
+- A jelzés akár 6 órát késhet. Azonos URL és változatlan közzétételi idő mellett a szöveg módosítása nem jelez újra.
+- A küszöbbel azonos vagy annál régebbi időbélyegű közlemény nem vált ki eseményt. Az azonos percben közzétett új hír így kimaradhat.
+- Ha a Home Assistant az állapot mentése és az esemény elküldése között leáll, a jelzés elveszhet.
+
+```yaml
+alias: Új vízszolgáltatói közlemény
+mode: queued
+triggers:
+  - trigger: state
+    entity_id: event.dpmv_pecel_uj_kozlemeny
+    not_from: unavailable
+    not_to:
+      - unavailable
+      - unknown
+actions:
+  - action: notify.mobile_app_telefonom
+    data:
+      title: "{{ trigger.to_state.attributes.title }}"
+      message: "{{ trigger.to_state.attributes.excerpt or 'Részletek a linken.' }}"
+      data:
+        url: "{{ trigger.to_state.attributes.url }}"
+        clickAction: "{{ trigger.to_state.attributes.url }}"
+```
+
+A `mode: queued` azért kell, hogy egyszerre több új közleménynél mindegyikről kapj értesítést.
 
 ## Példakártya
 
@@ -111,4 +145,3 @@ A tesztek valódi Home Assistantot indítanak helyi tesztoldallal, az élő webo
 ## Licenc
 
 [MIT](LICENSE). A licenc a kódra vonatkozik, a DPMV közleményeinek tartalmára nem. Ez egy független projekt, a DPMV-vel nem áll kapcsolatban.
-
