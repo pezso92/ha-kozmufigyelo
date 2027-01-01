@@ -1,0 +1,4 @@
+{
+ "config": {"step": {"user": {"title": "DPMV közleményfigyelő", "description": "A DPMV hírlistájának címeiben és előnézeteiben keresi a települést. Ez nem igazolja az ingatlan érintettségét.", "data": {"town": "Település neve", "pages": "Vizsgált oldalak száma (1–3)"}}}, "error": {"invalid_town": "Adj meg 2–80 karakteres településnevet."}, "abort": {"already_configured": "Ez a település már be van állítva."}},
+ "entity": {"sensor": {"latest": {"name": "Legutóbbi találat"}, "count": {"name": "Közleménytalálatok száma"}, "checked": {"name": "Utolsó sikeres frissítés"}}}
+}
