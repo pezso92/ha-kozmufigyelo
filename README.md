@@ -17,7 +17,7 @@ Magyar közműszolgáltatók nyilvános közleményei a Home Assistantban, telep
 - **Településfigyelés:** a közlemények címében és rövid előnézetében keresi a megadott települést.
 - **Magyar ragozás:** a gyakori alakokat is felismeri, például „Pécelen”, „délegyházi”, „szigethalmi”. Az olyan utcanevek, mint a „Kerepesi út”, nem számítanak találatnak.
 - **Több település:** mindegyik külön eszközként vehető fel.
-- **Őszinte hibajelzés:** ha a forrás nem elérhető, a szenzorok is elérhetetlenek lesznek, és nem mutatnak hamis nullát.
+- **Hibajelzés:** az első oldal hibájánál a találati szenzorok elérhetetlenek, a korábbi teljes letöltés időpontja látható marad.
 - **Helyi szűrés:** a település nevét nem küldi el a szolgáltatónak.
 - **Nincs külső függőség**, fiók vagy API-kulcs.
 
@@ -66,6 +66,9 @@ type: markdown
 title: Vízszolgáltatói közlemények
 content: |-
   {% set items = state_attr('sensor.dpmv_pecel_legutobbi_talalat', 'notices') %}
+  {% if state_attr('sensor.dpmv_pecel_legutobbi_talalat', 'complete') == false %}
+  ⚠️ Az eredmény hiányos vagy részben korábbi adatokat tartalmaz.
+  {% endif %}
   {% if items is none %}A forrás most nem elérhető.
   {% elif not items %}Nincs találat a vizsgált oldalakon.
   {% else %}{% for n in items[:5] %}
