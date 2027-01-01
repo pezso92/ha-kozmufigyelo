@@ -59,6 +59,22 @@ def test_mostly_unreadable_page_is_an_error():
         parse_listing(page([ROWS[0], *rows[1:]]))
 
 
+def test_malformed_links_do_not_discard_the_listing():
+    """Malformed URLs in either a title or an unrelated link stay local to the box."""
+    broken = (
+        '<div class="box"><a class="title" href="https://[broken">Értesítő - Gyál</a>'
+        "<small>2026-12-30 10:00</small></div>"
+    )
+    unrelated = (
+        '<div class="box"><a class="title" href="/hirek/valid">Értesítő - Pécel</a>'
+        '<small>2026-12-30 11:00</small><a href="https://[broken">Más</a></div>'
+    )
+    listing = parse_listing(page(extra=broken + unrelated))
+    assert listing.invalid == 1
+    assert len(listing.notices) == len(ROWS) + 1
+    assert listing.notices[0].url == "https://dpmv.hu/hirek/valid"
+
+
 @pytest.mark.parametrize(
     "html",
     [
