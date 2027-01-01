@@ -93,6 +93,10 @@ actions:
 
 `mode: queued` makes sure that you are notified about each one when several notices appear at once.
 
+## Icons
+
+Közműfigyelő uses an original eye-in-a-drop icon. The local integration icon is supported from Home Assistant 2026.3. Sensors and the event use distinct Material Design icons. The icon represents this project and is not the official DPMV emblem.
+
 ## Example card
 
 Replace the entity ID with your own.

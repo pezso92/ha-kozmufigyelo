@@ -5,6 +5,12 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import CONF_PAGES, CONF_TOWN, DOMAIN
 
+ICONS = {
+    "latest": "mdi:clipboard-text-search-outline",
+    "count": "mdi:counter",
+    "checked": "mdi:clock-check-outline",
+}
+
 
 async def async_setup_entry(hass, entry, async_add_entities):
     """Create notice sensors."""
@@ -25,6 +31,7 @@ class NoticeSensor(CoordinatorEntity, SensorEntity):
         self.entry, self.kind = entry, kind
         self._attr_unique_id = f"{entry.entry_id}_{kind}"
         self._attr_translation_key = kind
+        self._attr_icon = ICONS[kind]
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
             "name": f"DPMV – {entry.data[CONF_TOWN]}",
