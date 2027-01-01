@@ -7,6 +7,7 @@ from datetime import timedelta
 import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -35,6 +36,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     cache = {}
     reported_failures = {}
     reported_invalid = 0
+    storage_failed = False
     store = _store(hass, entry)
     notices_store = NoticeStore(store, lambda: _store(hass, entry))
     await notices_store.async_load()
@@ -55,7 +57,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         return await hass.async_add_executor_job(parse_listing, html)
 
     async def update():
-        nonlocal reported_failures, reported_invalid
+        nonlocal reported_failures, reported_invalid, storage_failed
         try:
             all_notices, failures, invalid = await collect_pages(
                 entry.data[CONF_PAGES], fetch_page, EXPECTED_ERRORS, cache
@@ -77,12 +79,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             reverse=True,
         )
         # Remember all towns so changes to matching cannot turn old notices into new ones.
-        await notices_store.async_record(
-            cache[1].notices,
-            all_notices,
-            bool(failures),
-            lambda notice: matches(notice, entry.data[CONF_TOWN]),
-        )
+        try:
+            await notices_store.async_record(
+                cache[1].notices,
+                all_notices,
+                bool(failures),
+                lambda notice: matches(notice, entry.data[CONF_TOWN]),
+            )
+        except (OSError, HomeAssistantError) as err:
+            if not storage_failed:
+                _LOGGER.warning("Could not save notice events, will retry: %s", err)
+            storage_failed = True
+        else:
+            if storage_failed:
+                _LOGGER.info("Notice event storage is available again")
+            storage_failed = False
         previous = coordinator.data or {}
         complete = not failures and not invalid
         return {
@@ -91,6 +102,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             "checked": dt_util.utcnow() if not failures else previous.get("checked"),
             "failed_pages": sorted(failures),
             "complete": complete,
+            "notice_storage_available": not storage_failed,
         }
 
     coordinator = DataUpdateCoordinator(

@@ -93,6 +93,8 @@ actions:
 
 `mode: queued` makes sure that you are notified about each one when several notices appear at once.
 
+If local storage fails, notice sensors keep updating. The `notice_storage_available` attribute becomes false and event storage is retried at the next poll. Notices that disappear from the source during a storage outage may be missed.
+
 ## Icons
 
 Közműfigyelő uses an original eye-in-a-drop icon. The local integration icon is supported from Home Assistant 2026.3. Sensors and the event use distinct Material Design icons. The icon represents this project and is not the official DPMV emblem.

@@ -5,6 +5,7 @@ import logging
 
 from homeassistant.components.event import EventEntity
 from homeassistant.core import CoreState, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -39,7 +40,11 @@ class NewNoticeEvent(CoordinatorEntity, EventEntity):
         self._cancel_retry = None
         self._retry_delay = 60
         self._attr_unique_id = f"{entry.entry_id}_{EVENT_NEW_NOTICE}"
-        self._attr_device_info = {"identifiers": {(DOMAIN, entry.entry_id)}}
+        self._attr_device_info = {
+            "identifiers": {(DOMAIN, entry.entry_id)},
+            "name": f"DPMV – {self._town}",
+            "manufacturer": "DPMV",
+        }
 
     async def async_added_to_hass(self):
         """Report notices after automations have started."""
@@ -59,7 +64,7 @@ class NewNoticeEvent(CoordinatorEntity, EventEntity):
             self._cancel_retry()
             self._cancel_retry = None
         if self._report_task and not self._report_task.done():
-            self._report_task.cancel()
+            # Let an in-flight checkpoint finish before the entity is removed.
             await asyncio.gather(self._report_task, return_exceptions=True)
         await super().async_will_remove_from_hass()
 
@@ -77,7 +82,7 @@ class NewNoticeEvent(CoordinatorEntity, EventEntity):
             and self.coordinator.notice_store.has_pending
             and (self._report_task is None or self._report_task.done())
         ):
-            self._report_task = self.hass.async_create_task(self._async_report())
+            self._report_task = self.hass.async_create_task(self._async_report(), eager_start=False)
 
     @callback
     def _retry_report(self, _now):
@@ -107,7 +112,7 @@ class NewNoticeEvent(CoordinatorEntity, EventEntity):
                 delivered = await self.coordinator.notice_store.async_deliver_one(
                     self._fire_notice
                 )
-            except OSError as err:
+            except (OSError, HomeAssistantError) as err:
                 _LOGGER.warning("Could not checkpoint notice delivery, retrying: %s", err)
                 self._cancel_retry = async_call_later(
                     self.hass, self._retry_delay, self._retry_report

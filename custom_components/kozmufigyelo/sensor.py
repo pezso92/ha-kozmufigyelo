@@ -65,6 +65,7 @@ class NoticeSensor(CoordinatorEntity, SensorEntity):
             "source_available": self.coordinator.last_update_success,
             "complete": data["complete"] and self.coordinator.last_update_success,
             "failed_pages": data["failed_pages"],
+            "notice_storage_available": data["notice_storage_available"],
         }
         if self.kind == "latest":
             attrs.update(

@@ -93,6 +93,8 @@ actions:
 
 A `mode: queued` azért kell, hogy egyszerre több új közleménynél mindegyikről kapj értesítést.
 
+Ha a helyi tárolás hibás, a találati szenzorok tovább frissülnek. A `notice_storage_available` attribútum ilyenkor hamis, az események mentését a következő lekérdezés újrapróbálja. A lemezhiba alatt a forrásból eltűnő hírek kimaradhatnak.
+
 ## Ikonok
 
 A Közműfigyelő saját, cseppbe rajzolt szem ikont használ. A helyi integrációikon Home Assistant 2026.3-tól jelenik meg. A szenzorok és az esemény külön Material Design ikonokat kapnak. Az ikon a projekt jelképe, nem a DPMV hivatalos emblémája.
