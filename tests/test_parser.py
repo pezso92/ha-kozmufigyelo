@@ -1,39 +1,120 @@
-import importlib.util
-import pathlib
-import sys
-import unittest
+"""Tests for the DPMV listing parser and town matching."""
 
-path = pathlib.Path(__file__).parents[1] / 'custom_components/kozmufigyelo/parser.py'
-spec = importlib.util.spec_from_file_location('notice_parser', path)
-module = importlib.util.module_from_spec(spec)
-sys.modules[spec.name] = module
-spec.loader.exec_module(module)
+import pytest
 
-# Based on the visible DPMV listing structure, with synthetic notice content.
-BOX = '''<div class="col-sm-6"><div class="box"><div class="name-date"><a href="https://dpmv.hu/hirek/test" class="title" title="Tájékoztatás">Tájékoztatás - Szigethalom vízhiány</a><small>2026-12-09 11:00</small></div><p>Tájékoztatjuk az érintetteket...</p><a href="https://dpmv.hu/hirek/test">Tovább olvasom</a></div></div>'''
+from custom_components.kozmufigyelo.parser import Notice, matches, parse_listing
 
-class ParserTests(unittest.TestCase):
-    def test_extract_and_match(self):
-        n = module.parse_listing(BOX)[0]
-        self.assertEqual(n.title, 'Tájékoztatás - Szigethalom vízhiány')
-        self.assertEqual(n.published, '2026-12-09 11:00')
-        self.assertEqual(n.excerpt, 'Tájékoztatjuk az érintetteket...')
-        self.assertTrue(module.matches(n, 'SZIGETHALOM'))
-        self.assertFalse(module.matches(n, 'Halom'))
-    def test_accents_and_word_boundaries(self):
-        n = module.Notice('Tájékoztatás – Pécel', 'https://dpmv.hu/hirek/test', '2026-12-09 11:00', '')
-        self.assertTrue(module.matches(n, 'Pecel'))
-        self.assertFalse(module.matches(n, 'Péc'))
-    def test_reject_changed_structure(self):
-        with self.assertRaises(ValueError): module.parse_listing('<html>maintenance</html>')
-    def test_reject_external_links(self):
-        with self.assertRaises(ValueError): module.parse_listing(BOX.replace('https://dpmv.hu/hirek/test','https://example.com/hirek/test'))
-    def test_bad_date_does_not_create_success(self):
-        with self.assertRaises(ValueError): module.parse_listing(BOX.replace('2026-12-09 11:00','tomorrow'))
-    def test_dedicated_title_ignores_sidebar(self):
-        self.assertEqual(len(module.parse_listing('<li><a href="/hirek/test">Szigethalom</a></li>' + BOX)), 1)
-    def test_notice_not_household_status(self):
-        n = module.parse_listing(BOX)[0]
-        self.assertFalse(hasattr(n, 'is_outage'))
+from .listing import ROWS, box, page
 
-if __name__ == '__main__': unittest.main()
+
+def notice(title, excerpt=""):
+    """Build a notice with only the matched fields set."""
+    return Notice(title, "https://dpmv.hu/hirek/test", "2026-12-09 11:00", excerpt)
+
+
+def test_extracts_all_fields():
+    listing = parse_listing(page())
+    assert listing.invalid == 0
+    assert [(n.title, n.published, n.excerpt) for n in listing.notices] == ROWS
+    assert listing.notices[0].url == "https://dpmv.hu/hirek/hir-0"
+
+
+def test_sidebar_and_footer_are_not_news():
+    sidebar = (
+        '<li><a href="https://dpmv.hu/hirek/regi">Pécel<small>2026-01-01 10:00</small></a></li>'
+    )
+    listing = parse_listing(page(extra=sidebar))
+    assert len(listing.notices) == len(ROWS)
+    # The last news item has no text. The footer must not fill the gap.
+    assert listing.notices[-1].excerpt == ""
+
+
+@pytest.mark.parametrize(
+    "markup",
+    ["<span>", "<p>", "<embed src='x'>", "</b>", "<br>", "<div>", "<ul><li>"],
+)
+def test_stray_markup_affects_nothing_else(markup):
+    broken = box("Értesítő - Gyál", "2026-12-30 10:00", f"Szöveg{markup}", slug="gyal")
+    listing = parse_listing(page(extra=broken))
+    assert listing.invalid == 0
+    assert [n.title for n in listing.notices] == ["Értesítő - Gyál", *(row[0] for row in ROWS)]
+
+
+def test_missing_box_end_in_last_item_does_not_read_footer():
+    html = page([("Felhívás", "2026-08-04 12:00", "")]).replace("</div></div></main>", "</main>")
+    html = html.replace("<p></p>", "")
+    assert parse_listing(html).notices[0].excerpt == ""
+
+
+@pytest.mark.parametrize("published", ["2026.12.30 10:00", "2026-02-30 10:00", "tegnap", ""])
+def test_unreadable_item_is_counted_and_others_remain(published):
+    listing = parse_listing(page(extra=box("Értesítő - Gyál", published, "x")))
+    assert listing.invalid == 1
+    assert len(listing.notices) == len(ROWS)
+
+
+def test_mostly_unreadable_page_is_an_error():
+    rows = [(title, date.replace("-", "."), text) for title, date, text in ROWS]
+    with pytest.raises(ValueError, match="7 of 8"):
+        parse_listing(page([ROWS[0], *rows[1:]]))
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        "<html>maintenance</html>",
+        "",
+        page().replace("https://dpmv.hu/hirek/", "https://example.com/hirek/"),
+        page().replace('class="title"', 'class="headline"'),
+    ],
+)
+def test_changed_structure_is_an_error(html):
+    with pytest.raises(ValueError):
+        parse_listing(html)
+
+
+@pytest.mark.parametrize(
+    ("town", "text"),
+    [
+        ("Pécel", "Értesítő - Pécel"),
+        ("pecel", "ÉRTESÍTŐ - PÉCEL"),
+        (" Pécel ", "Ivóvízhálózat tisztítás Pécelen"),
+        ("Pécel", "Tisztelt Péceliek!"),
+        ("Pécel", "a péceli területen"),
+        ("Délegyháza", "Tisztelt délegyházi Felhasználók!"),
+        ("Délegyháza", "munkák Délegyházán"),
+        ("Dunavarsány", "Lakossági Tájékoztató-Dunavarsány"),
+        ("Dunavarsány", "a dunavarsányi Felhasználókat"),
+        ("Szigethalom", "Szigethalmon vízhiány várható"),
+        ("Szigethalom", "a szigethalmi lakosok"),
+        ("Szigethalom", "Szigethalomban"),
+        ("Halásztelek", "halásztelki felhasználók"),
+        ("Gyál", "Gyálon és Gyálról"),
+        ("Gyál", "Gyál, Kőrösi út 12."),
+        ("Üllő", "Üllőn"),
+        ("Kerepes", "Kerepes, Sólyom utca"),
+    ],
+)
+def test_matches_town_and_its_endings(town, text):
+    assert matches(notice(text), town)
+    assert matches(notice("Tájékoztatás", text), town)
+
+
+@pytest.mark.parametrize(
+    ("town", "text"),
+    [
+        ("Péc", "Értesítő - Pécel"),
+        ("Halom", "Szigethalom"),
+        ("Kerepes", "Kistarcsa, Kerepesi út 12."),
+        ("Üllő", "Budapest, Üllői út"),
+        ("Gyál", "Ügyfélszolgálat: 2360 Gyál, Kőrösi út 190."),
+        ("Pécel", "Felhívás - Vízkorlátozás"),
+        ("Pécel", "Értesítő - Kistarcsa"),
+    ],
+)
+def test_does_not_match_other_places(town, text):
+    assert not matches(notice(text), town)
+
+
+def test_notice_does_not_claim_an_outage():
+    assert not hasattr(parse_listing(page()).notices[0], "is_outage")
