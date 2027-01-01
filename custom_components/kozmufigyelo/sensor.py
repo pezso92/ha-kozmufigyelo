@@ -7,6 +7,7 @@ from .const import CONF_PAGES, CONF_TOWN, DOMAIN
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
+    """Create notice sensors."""
     coordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
         [NoticeSensor(coordinator, entry, kind) for kind in ("latest", "count", "checked")]
@@ -14,7 +15,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class NoticeSensor(CoordinatorEntity, SensorEntity):
+    """A DPMV notice sensor."""
+
     _attr_has_entity_name = True
+    _unrecorded_attributes = frozenset({"notices"})
 
     def __init__(self, coordinator, entry, kind):
         super().__init__(coordinator)
@@ -30,7 +34,15 @@ class NoticeSensor(CoordinatorEntity, SensorEntity):
             self._attr_device_class = SensorDeviceClass.TIMESTAMP
 
     @property
+    def available(self):
+        """Keep the last full success timestamp visible during source failures."""
+        if self.kind == "checked":
+            return self.coordinator.data is not None
+        return super().available
+
+    @property
     def native_value(self):
+        """Return the state."""
         data = self.coordinator.data
         if self.kind == "count":
             return len(data["notices"])
@@ -40,21 +52,29 @@ class NoticeSensor(CoordinatorEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self):
-        if self.kind != "latest":
-            return None
-        notices = self.coordinator.data["notices"]
-        return {
-            "town": self.entry.data[CONF_TOWN],
-            "pages_checked": self.entry.data[CONF_PAGES],
-            "coverage": "listing_title_and_excerpt_only",
-            "unreadable_notices": self.coordinator.data["invalid"],
-            "notices": [
-                {
-                    "title": n.title,
-                    "url": n.url,
-                    "published_local": n.published,
-                    "excerpt": n.excerpt,
-                }
-                for n in notices[:20]
-            ],
+        """Describe source completeness and provide original links."""
+        data = self.coordinator.data
+        attrs = {
+            "source_available": self.coordinator.last_update_success,
+            "complete": data["complete"] and self.coordinator.last_update_success,
+            "failed_pages": data["failed_pages"],
         }
+        if self.kind == "latest":
+            attrs.update(
+                {
+                    "town": self.entry.data[CONF_TOWN],
+                    "pages_checked": self.entry.data[CONF_PAGES],
+                    "coverage": "listing_title_and_excerpt_only",
+                    "unreadable_notices": data["invalid"],
+                    "notices": [
+                        {
+                            "title": n.title,
+                            "url": n.url,
+                            "published_local": n.published,
+                            "excerpt": n.excerpt,
+                        }
+                        for n in data["notices"][:20]
+                    ],
+                }
+            )
+        return attrs

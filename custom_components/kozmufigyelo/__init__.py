@@ -13,49 +13,67 @@ from homeassistant.util import dt as dt_util
 
 from .const import CONF_PAGES, CONF_TOWN, DOMAIN
 from .parser import matches, parse_listing
+from .source_health import collect_pages
 
-_LOGGER = logging.getLogger(__name__)
 PLATFORMS = ["sensor"]
 MAX_BYTES = 1_500_000
+_LOGGER = logging.getLogger(__name__)
+EXPECTED_ERRORS = (aiohttp.ClientError, TimeoutError, ValueError, UnicodeError)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Set up monitoring for one town."""
     session = async_get_clientsession(hass)
+    cache = {}
+    reported_failures = {}
     reported_invalid = 0
 
+    async def fetch_page(page):
+        async with asyncio.timeout(25):
+            async with session.get(
+                "https://dpmv.hu/hirek", params={"oldal": page}, allow_redirects=False
+            ) as response:
+                if response.status != 200:
+                    raise ValueError(f"HTTP {response.status}")
+                body = bytearray()
+                async for chunk in response.content.iter_chunked(65536):
+                    body.extend(chunk)
+                    if len(body) > MAX_BYTES:
+                        raise ValueError("response too large")
+                html = body.decode("utf-8-sig")
+        return await hass.async_add_executor_job(parse_listing, html)
+
     async def update():
-        nonlocal reported_invalid
-        all_notices = {}
-        invalid = 0
+        nonlocal reported_failures, reported_invalid
         try:
-            for page in range(1, entry.data[CONF_PAGES] + 1):
-                async with asyncio.timeout(25):
-                    async with session.get(
-                        "https://dpmv.hu/hirek", params={"oldal": page}, allow_redirects=False
-                    ) as response:
-                        if response.status != 200:
-                            raise ValueError(f"HTTP {response.status}")
-                        body = bytearray()
-                        async for chunk in response.content.iter_chunked(65536):
-                            body.extend(chunk)
-                            if len(body) > MAX_BYTES:
-                                raise ValueError("response too large")
-                        html = body.decode("utf-8-sig")
-                listing = await hass.async_add_executor_job(parse_listing, html)
-                invalid += listing.invalid
-                for notice in listing.notices:
-                    all_notices[notice.url] = notice
-            selected = sorted(
-                (n for n in all_notices.values() if matches(n, entry.data[CONF_TOWN])),
-                key=lambda n: n.published,
-                reverse=True,
+            all_notices, failures, invalid = await collect_pages(
+                entry.data[CONF_PAGES], fetch_page, EXPECTED_ERRORS, cache
             )
-            if invalid and invalid != reported_invalid:
-                _LOGGER.warning("%s DPMV notices could not be read and were skipped", invalid)
-            reported_invalid = invalid
-            return {"notices": selected, "checked": dt_util.utcnow(), "invalid": invalid}
-        except (aiohttp.ClientError, TimeoutError, ValueError, UnicodeError) as err:
-            raise UpdateFailed(f"DPMV listing unavailable: {err}") from err
+        except EXPECTED_ERRORS as err:
+            raise UpdateFailed(f"DPMV first page unavailable: {err}") from err
+        if failures != reported_failures:
+            if failures:
+                _LOGGER.warning("DPMV listing incomplete; page errors: %s", failures)
+            elif reported_failures:
+                _LOGGER.info("DPMV listing pages are available again")
+            reported_failures = failures
+        if invalid and invalid != reported_invalid:
+            _LOGGER.warning("%s DPMV notices could not be read and were skipped", invalid)
+        reported_invalid = invalid
+        selected = sorted(
+            (n for n in all_notices if matches(n, entry.data[CONF_TOWN])),
+            key=lambda n: n.published,
+            reverse=True,
+        )
+        previous = coordinator.data or {}
+        complete = not failures and not invalid
+        return {
+            "notices": selected,
+            "invalid": invalid,
+            "checked": dt_util.utcnow() if not failures else previous.get("checked"),
+            "failed_pages": sorted(failures),
+            "complete": complete,
+        }
 
     coordinator = DataUpdateCoordinator(
         hass,
@@ -71,6 +89,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Unload an entry."""
     if await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         hass.data[DOMAIN].pop(entry.entry_id, None)
         return True

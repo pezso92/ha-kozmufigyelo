@@ -17,7 +17,7 @@ Public notices from Hungarian utility providers in Home Assistant, filtered by t
 - **Town filter:** looks for the town in notice titles and short excerpts.
 - **Hungarian word forms:** recognizes common endings, such as "Pécelen", "délegyházi" and "szigethalmi". Street names such as "Kerepesi út" do not count as matches.
 - **Several towns:** each one is added as a separate device.
-- **Honest errors:** when the source is unavailable, the sensors become unavailable instead of showing a false zero.
+- **Source health:** if the first page fails, notice sensors become unavailable while the last full download time remains visible.
 - **Local filtering:** the town name is never sent to the provider.
 - **No external dependencies**, account or API key.
 
@@ -57,6 +57,8 @@ On older Home Assistant versions, you can use the manual installation below.
 
 Data is refreshed every 6 hours.
 
+When a later page fails, its most recently fetched contents are retained in memory. Results are incomplete when pages fail or notices cannot be parsed: `complete` is false and `failed_pages` lists failed pages. `checked` is the time all pages were last fetched successfully; it does not guarantee all notices were readable. The page cache and timestamp do not survive restart.
+
 ## Example card
 
 Replace the entity ID with your own.
@@ -66,6 +68,9 @@ type: markdown
 title: Water utility notices
 content: |-
   {% set items = state_attr('sensor.dpmv_pecel_latest_matching_notice', 'notices') %}
+  {% if state_attr('sensor.dpmv_pecel_latest_matching_notice', 'complete') == false %}
+  ⚠️ The results are incomplete or contain cached data.
+  {% endif %}
   {% if items is none %}The source is unavailable.
   {% elif not items %}No match on the checked pages.
   {% else %}{% for n in items[:5] %}
@@ -106,3 +111,4 @@ The tests start a real Home Assistant core with a local test page. They do not a
 ## License
 
 [MIT](LICENSE). The license covers the code, not the content of DPMV's notices. This is an independent project and is not affiliated with DPMV.
+

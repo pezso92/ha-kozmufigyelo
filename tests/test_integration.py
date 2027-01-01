@@ -49,11 +49,16 @@ async def hass(tmp_path, caplog):
 @pytest.fixture
 async def website():
     """Serve listing pages locally. Tests change the response through the dictionary."""
-    site = {"status": 200, "html": page(), "queries": []}
+    site = {"status": 200, "html": page(), "queries": [], "status_by_page": {}, "html_by_page": {}}
 
     async def handle(request):
         site["queries"].append(dict(request.query))
-        return web.Response(status=site["status"], text=site["html"], content_type="text/html")
+        page_number = int(request.query["oldal"])
+        return web.Response(
+            status=site["status_by_page"].get(page_number, site["status"]),
+            text=site["html_by_page"].get(page_number, site["html"]),
+            content_type="text/html",
+        )
 
     app = web.Application()
     app.router.add_get("/hirek", handle)
@@ -125,3 +130,51 @@ async def test_failed_first_refresh_is_retried(hass, website):
     website["html"] = "<html>maintenance</html>"
     entry = await add_town(hass)
     assert entry.state is ConfigEntryState.SETUP_RETRY
+
+
+
+async def test_partial_failure_retains_page_and_last_full_success(hass, website, caplog):
+    website["html_by_page"][2] = page(
+        [("Értesítő - Pécel", "2026-12-10 10:00", "" )],
+    ).replace("hir-0", "other")
+    entry = await add_town(hass, pages=2)
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    before_count = state(hass, entry, "count").state
+    before_checked = state(hass, entry, "checked").state
+    website["status_by_page"][2] = 503
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert state(hass, entry, "count").state == before_count
+    assert state(hass, entry, "latest").attributes["complete"] is False
+    assert state(hass, entry, "latest").attributes["failed_pages"] == [2]
+    assert state(hass, entry, "checked").state == before_checked
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert caplog.text.count("DPMV listing incomplete; page errors") == 1
+    assert "HTTP 503" in caplog.text
+    website["status_by_page"][1] = 503
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert state(hass, entry, "count").state == "unavailable"
+    assert state(hass, entry, "checked").state == before_checked
+    assert state(hass, entry, "checked").attributes["source_available"] is False
+    website["status_by_page"] = {}
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert state(hass, entry, "count").state == before_count
+    assert state(hass, entry, "latest").attributes["complete"] is True
+
+
+async def test_partial_on_first_refresh_has_no_full_success_timestamp(hass, website):
+    website["status_by_page"][2] = 503
+    entry = await add_town(hass, pages=2)
+    assert state(hass, entry, "latest").attributes["complete"] is False
+    assert state(hass, entry, "checked").state == "unknown"
+
+
+async def test_unreadable_notice_still_updates_success_timestamp(hass, website):
+    website["html"] = page(extra=box("Értesítő - Pécel", "2026.12.30.", "x"))
+    entry = await add_town(hass)
+    assert state(hass, entry, "checked").state != "unknown"
+    assert state(hass, entry, "latest").attributes["complete"] is False
+    assert state(hass, entry, "latest").attributes["unreadable_notices"] == 1
