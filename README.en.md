@@ -1,0 +1,106 @@
+# Közműfigyelő (Hungarian utility notices)
+
+[Magyar](README.md) | **English**
+
+[![Validate](https://github.com/pezso92/ha-kozmufigyelo/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/pezso92/ha-kozmufigyelo/actions/workflows/validate.yml)
+[![Home Assistant 2025.12+](https://img.shields.io/badge/Home%20Assistant-2025.12%2B-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
+[![HACS: custom repository](https://img.shields.io/badge/HACS-custom%20repository-41BDF5)](https://hacs.xyz/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+Public notices from Hungarian utility providers in Home Assistant, filtered by town. It currently follows the news page of **DPMV**, a water utility serving towns in Pest County.
+
+> [!WARNING]
+> **Experimental version (0.1.0).** A match is a published notice, not a confirmed outage. No match does not mean that there is no outage. Always rely on the provider's own information when it matters.
+
+## Features
+
+- **Town filter:** looks for the town in notice titles and short excerpts.
+- **Hungarian word forms:** recognizes common endings, such as "Pécelen", "délegyházi" and "szigethalmi". Street names such as "Kerepesi út" do not count as matches.
+- **Several towns:** each one is added as a separate device.
+- **Honest errors:** when the source is unavailable, the sensors become unavailable instead of showing a false zero.
+- **Local filtering:** the town name is never sent to the provider.
+- **No external dependencies**, account or API key.
+
+## Installation
+
+Home Assistant 2025.12 or newer is required.
+
+### HACS
+
+1. Open HACS → top right menu → **Custom repositories**.
+2. Add `https://github.com/pezso92/ha-kozmufigyelo` with the type **Integration**.
+3. Download **Közműfigyelő**, then restart Home Assistant.
+
+### Manual
+
+1. Copy the `custom_components/kozmufigyelo` folder into the `custom_components` folder of your Home Assistant configuration directory. With Home Assistant Container, this is the directory mounted at `/config`.
+2. Restart Home Assistant.
+
+## Setup
+
+**Settings → Devices & services → Add integration → Közműfigyelő**
+
+| Field | Description |
+| --- | --- |
+| Town | For example `Szigethalom`. Accents and letter case do not matter. |
+| Number of pages to check | 1–3 listing pages, 3 by default. A page usually holds 10 notices. |
+
+## Sensors
+
+| Sensor | Content |
+| --- | --- |
+| Latest matching notice | Title of the newest matching notice. Its attributes hold the title, link, publication time and excerpt of up to 20 notices. |
+| Matching notices | Number of matching notices on the checked pages. This is not the number of active outages. |
+| Last successful refresh | Time of the last successful poll. |
+
+Data is refreshed every 6 hours.
+
+## Example card
+
+Replace the entity ID with your own.
+
+```yaml
+type: markdown
+title: Water utility notices
+content: |-
+  {% set items = state_attr('sensor.dpmv_pecel_latest_matching_notice', 'notices') %}
+  {% if items is none %}The source is unavailable.
+  {% elif not items %}No match on the checked pages.
+  {% else %}{% for n in items[:5] %}
+  - [{{ n.title }}]({{ n.url }}) ({{ n.published_local }})
+  {% endfor %}{% endif %}
+```
+
+## Limitations
+
+- Full articles, PDFs and images are not checked, only titles and short excerpts.
+- General notices without a town name, such as a call to restrict water use, are not reported.
+- Not every inflected form is recognized.
+- Old notices stay visible while they are on the checked pages.
+- The publication time is not the start or end of the event.
+- A notice that cannot be read is skipped, logged as a warning and counted in the `unreadable_notices` attribute. The refresh fails when more notices are unreadable than readable.
+- Fetching the DPMV website directly from Home Assistant has not been verified yet.
+
+## Privacy
+
+The integration only requests DPMV's public news listing. Like any website, the provider can see the IP address making the request. The configured town name stays in Home Assistant.
+
+## Other providers
+
+Sources of other water, electricity and gas providers are still being examined. None is implemented yet. See [FORRASOK.md](FORRASOK.md) (in Hungarian).
+
+## Issues and development
+
+Report problems and ideas on [GitHub Issues](https://github.com/pezso92/ha-kozmufigyelo/issues). Include your Home Assistant version, the town name and the related log entry.
+
+```sh
+python -m pip install homeassistant pytest pytest-asyncio ruff
+ruff check custom_components tests
+python -m pytest -q
+```
+
+The tests start a real Home Assistant core with a local test page. They do not access the live website.
+
+## License
+
+[MIT](LICENSE). The license covers the code, not the content of DPMV's notices. This is an independent project and is not affiliated with DPMV.
