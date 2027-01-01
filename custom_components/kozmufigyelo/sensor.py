@@ -5,7 +5,6 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import CONF_PAGES, CONF_TOWN, DOMAIN
 
-
 ICONS = {
     "latest": "mdi:clipboard-text-search-outline",
     "count": "mdi:counter",
