@@ -13,7 +13,7 @@ from homeassistant.util.file import WriteError
 
 from custom_components.kozmufigyelo.const import DOMAIN
 
-from .listing import ROWS, page
+from .listing import ROWS, box, page
 from .test_integration import add_town, hass, state, website  # noqa: F401
 
 NEW = ("Értesítő - Pécel", "2026-12-30 10:00", "Új")
@@ -233,3 +233,34 @@ async def test_event_has_the_town_device_name(hass, website):  # noqa: F811
     device = device_registry.async_get(hass).async_get(entity.device_id)
     assert device.name == "DPMV – Pécel"
     assert device.manufacturer == "DPMV"
+
+
+async def test_unreadable_notice_is_reported_after_recovery(hass, website, watch):  # noqa: F811
+    """An unreadable box must not move the threshold past a hidden notice."""
+    hass.set_state(CoreState.running)
+    attach, received = watch
+
+    def listing(*boxes):
+        return "<html><body>" + "".join(boxes) + "</body></html>"
+
+    website["html"] = listing(
+        box("Értesítő - Gyál", "2026-12-10 10:00", "", "old-1"),
+        box("Értesítő - Gyál", "2026-12-08 10:00", "", "old-2"),
+    )
+    entry = await add_town(hass)
+    await attach(event_id(hass, entry))
+    newer = (
+        box("Értesítő - Gyál", "2026-12-12 10:00", "", "new-1"),
+        box("Értesítő - Gyál", "2026-12-11 10:00", "", "new-2"),
+    )
+    website["html"] = listing(*newer, box("Értesítő - Pécel", "hibás dátum", "", "uj-0"))
+    await refresh(hass, entry)
+    store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
+    assert (await store.async_load())["floor"] == "2026-12-08 10:00"
+    assert received == []
+
+    website["html"] = listing(*newer, box("Értesítő - Pécel", "2026-12-09 10:00", "", "uj-0"))
+    await refresh(hass, entry)
+    assert received == ["uj-0"]
+    await refresh(hass, entry)
+    assert received == ["uj-0"]

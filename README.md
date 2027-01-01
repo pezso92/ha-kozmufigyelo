@@ -67,6 +67,7 @@ Az **Új közlemény** eseményentitás minden új, a településre illeszkedő 
 - Az első beolvasás nem küld eseményt, csak megjegyzi a már meglévő közleményeket.
 - A megjegyzett állapot túléli az újraindítást. A leállás alatt megjelent közleményeket indulás után jelzi, ha még szerepelnek a vizsgált oldalakon.
 - Egy helyreállt oldalról előkerülő régi közlemény nem számít újnak.
+- Hibás oldal vagy olvashatatlan közlemény esetén az események időhatára nem lép előre. Így a később helyreálló találat még jelezhető.
 - A jelzés akár 6 órát késhet. Azonos URL és változatlan közzétételi idő mellett a szöveg módosítása nem jelez újra.
 - A küszöbbel azonos vagy annál régebbi időbélyegű közlemény nem vált ki eseményt. Az azonos percben közzétett új hír így kimaradhat.
 - A felismert találatok tartós várólistára kerülnek, és az esemény elküldése után törlődnek róla. Ha a HA a jelzés és a törlés között leáll, az adott jelzés megismétlődhet.
