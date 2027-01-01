@@ -1,1 +1,5 @@
-{"name":"Közműfigyelő","render_readme":true}
+{
+  "name": "Közműfigyelő",
+  "homeassistant": "2025.12.0",
+  "render_readme": true
+}

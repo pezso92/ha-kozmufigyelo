@@ -1,9 +1,13 @@
 {
   "domain": "kozmufigyelo",
   "name": "Közműfigyelő",
-  "codeowners": [],
+  "codeowners": [
+    "@pezso92"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/pezso92/ha-kozmufigyelo",
+  "integration_type": "service",
   "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/pezso92/ha-kozmufigyelo/issues",
   "version": "0.1.0"
 }
