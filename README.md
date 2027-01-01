@@ -4,7 +4,7 @@
 
 [![Ellenőrzés](https://github.com/pezso92/ha-kozmufigyelo/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/pezso92/ha-kozmufigyelo/actions/workflows/validate.yml)
 [![Home Assistant 2025.12+](https://img.shields.io/badge/Home%20Assistant-2025.12%2B-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
-[![HACS: egyedi tárhely](https://img.shields.io/badge/HACS-egyedi%20t%C3%A1rhely-41BDF5)](https://hacs.xyz/)
+[![Marketplace: egyedi tároló](https://img.shields.io/badge/Marketplace-egyedi%20t%C3%A1rol%C3%B3-41BDF5)](https://www.home-assistant.io/integrations/marketplace/)
 [![Licenc: MIT](https://img.shields.io/badge/licenc-MIT-green)](LICENSE)
 
 Magyar közműszolgáltatók nyilvános közleményei a Home Assistantban, településre szűrve. Jelenleg a **DPMV** (Dél-Pest Megyei Víziközmű Szolgáltató Zrt.) híroldalát figyeli.
@@ -25,11 +25,13 @@ Magyar közműszolgáltatók nyilvános közleményei a Home Assistantban, telep
 
 Home Assistant 2025.12 vagy újabb szükséges.
 
-### HACS
+### Marketplace (Home Assistant 2026.11 vagy újabb)
 
-1. HACS → jobb felső menü → **Egyedi tárolók**.
-2. Add hozzá a `https://github.com/pezso92/ha-kozmufigyelo` címet **Integráció** típussal.
-3. Töltsd le a **Közműfigyelőt**, majd indítsd újra a Home Assistantot.
+1. Nyisd meg a **Beállítások → Marketplace** oldalt, majd válaszd a jobb felső sarokban a **Hozzáadás linkről** (Add from link) lehetőséget.
+2. Csatlakoztasd a GitHub-fiókodat, ha a Home Assistant kéri. Add meg a `https://github.com/pezso92/ha-kozmufigyelo` címet. Ha szükséges, válaszd az **Integráció** típust, majd add hozzá.
+3. Nyisd meg a **Közműfigyelő** adatlapját, telepítsd, majd indítsd újra a Home Assistantot.
+
+Korábbi Home Assistant-verzión a kézi telepítés is használható.
 
 ### Kézi telepítés
 
