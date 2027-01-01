@@ -16,6 +16,7 @@ Public notices from Hungarian utility providers in Home Assistant, filtered by t
 
 - **Town filter:** looks for the town in notice titles and short excerpts.
 - **Hungarian word forms:** recognizes common endings, such as "Pécelen", "délegyházi" and "szigethalmi". Street names such as "Kerepesi út" do not count as matches.
+- **Ready for notifications:** fires an event for each new notice, for use in automations.
 - **Several towns:** each one is added as a separate device.
 - **Source health:** if the first page fails, notice sensors become unavailable while the last full download time remains visible.
 - **Local filtering:** the town name is never sent to the provider.
@@ -56,6 +57,37 @@ Home Assistant 2025.12 or newer is required.
 Data is refreshed every 6 hours.
 
 When a later page fails, its most recently fetched contents are retained in memory. Results are incomplete when pages fail or notices cannot be parsed: `complete` is false and `failed_pages` lists failed pages. `checked` is the time all pages were last fetched successfully; it does not guarantee all notices were readable. The page cache and timestamp do not survive restart.
+
+## New notice event
+
+The **New notice** event entity fires once for each new notice that matches the town. Attributes: `town`, `title`, `url`, `published_local`, `excerpt`.
+
+- The first check fires nothing. It only remembers the existing notices.
+- The remembered state survives restarts. Notices published while Home Assistant was down are reported after startup if they are still on the checked pages.
+- An old notice that appears when a failed page recovers is not reported as new.
+- Events can be up to 6 hours late. A notice edited later is not reported again.
+
+```yaml
+alias: New water utility notice
+mode: queued
+triggers:
+  - trigger: state
+    entity_id: event.dpmv_pecel_new_notice
+    not_from: unavailable
+    not_to:
+      - unavailable
+      - unknown
+actions:
+  - action: notify.mobile_app_my_phone
+    data:
+      title: "{{ trigger.to_state.attributes.title }}"
+      message: "{{ trigger.to_state.attributes.excerpt or 'See the link for details.' }}"
+      data:
+        url: "{{ trigger.to_state.attributes.url }}"
+        clickAction: "{{ trigger.to_state.attributes.url }}"
+```
+
+`mode: queued` makes sure that you are notified about each one when several notices appear at once.
 
 ## Example card
 
@@ -109,4 +141,3 @@ The tests start a real Home Assistant core with a local test page. They do not a
 ## License
 
 [MIT](LICENSE). The license covers the code, not the content of DPMV's notices. This is an independent project and is not affiliated with DPMV.
-
