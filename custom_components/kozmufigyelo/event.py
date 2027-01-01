@@ -21,6 +21,7 @@ class NewNoticeEvent(CoordinatorEntity, EventEntity):
     """Fires once for each new notice that names the town."""
 
     _attr_has_entity_name = True
+    _attr_icon = "mdi:bell-ring-outline"
     _attr_translation_key = EVENT_NEW_NOTICE
     _attr_event_types = [EVENT_NEW_NOTICE]
     # The last event stays valid while the source is down. Changing to unavailable and back
