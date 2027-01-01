@@ -4,7 +4,7 @@
 
 [![Validate](https://github.com/pezso92/ha-kozmufigyelo/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/pezso92/ha-kozmufigyelo/actions/workflows/validate.yml)
 [![Home Assistant 2025.12+](https://img.shields.io/badge/Home%20Assistant-2025.12%2B-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
-[![HACS: custom repository](https://img.shields.io/badge/HACS-custom%20repository-41BDF5)](https://hacs.xyz/)
+[![Marketplace: custom repository](https://img.shields.io/badge/Marketplace-custom%20repository-41BDF5)](https://www.home-assistant.io/integrations/marketplace/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 Public notices from Hungarian utility providers in Home Assistant, filtered by town. It currently follows the news page of **DPMV**, a water utility serving towns in Pest County.
@@ -25,11 +25,13 @@ Public notices from Hungarian utility providers in Home Assistant, filtered by t
 
 Home Assistant 2025.12 or newer is required.
 
-### HACS
+### Marketplace (Home Assistant 2026.11 or newer)
 
-1. Open HACS → top right menu → **Custom repositories**.
-2. Add `https://github.com/pezso92/ha-kozmufigyelo` with the type **Integration**.
-3. Download **Közműfigyelő**, then restart Home Assistant.
+1. Open **Settings → Marketplace** and select **Add from link** in the upper-right corner.
+2. Connect your GitHub account if prompted. Enter `https://github.com/pezso92/ha-kozmufigyelo`. If needed, select **Integration** as the type, then add it.
+3. Open the **Közműfigyelő** page, install it, then restart Home Assistant.
+
+On older Home Assistant versions, you can use the manual installation below.
 
 ### Manual
 
