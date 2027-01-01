@@ -1,17 +1,23 @@
-"""Collect pages while explicitly reporting incomplete coverage."""
+"""Collect DPMV pages and retain the last successful page data."""
 
-async def collect_pages(page_count, fetch_page, expected_errors):
-    """The first page is required; later failed pages produce partial results."""
+
+async def collect_pages(page_count, fetch_page, expected_errors, cache):
+    """Require page one; use cached copies for failed subsequent pages."""
     notices = {}
-    failed = []
+    failures = {}
+    invalid = 0
     for number in range(1, page_count + 1):
         try:
-            entries = await fetch_page(number)
-        except expected_errors:
+            listing = await fetch_page(number)
+        except expected_errors as err:
             if number == 1:
                 raise
-            failed.append(number)
-            continue
-        for entry in entries:
-            notices[entry.url] = entry
-    return list(notices.values()), failed
+            failures[number] = f"{type(err).__name__}: {err}"
+            listing = cache.get(number)
+        else:
+            cache[number] = listing
+        if listing is not None:
+            invalid += listing.invalid
+            for entry in listing.notices:
+                notices[entry.url] = entry
+    return list(notices.values()), failures, invalid
