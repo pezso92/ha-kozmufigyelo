@@ -57,3 +57,33 @@ class CollectPagesTests(unittest.IsolatedAsyncioTestCase):
 
         with self.assertRaises(RuntimeError):
             await source.collect_pages(3, fetch, (ValueError,), {})
+
+
+    async def test_fresh_page_has_priority_over_cached_and_later_page(self):
+        old = SimpleNamespace(url="same", title="old")
+        new = SimpleNamespace(url="same", title="new")
+
+        async def fetch(page):
+            if page == 1:
+                return SimpleNamespace(notices=[new], invalid=0)
+            raise ValueError("HTTP 503")
+
+        cache = {2: SimpleNamespace(notices=[old], invalid=0)}
+        notices, failures, _ = await source.collect_pages(2, fetch, (ValueError,), cache)
+        self.assertEqual(notices[0].title, "new")
+        self.assertIn(2, failures)
+
+    async def test_later_fresh_page_has_priority_over_earlier_cached(self):
+        old = SimpleNamespace(url="same", title="old")
+        new = SimpleNamespace(url="same", title="new")
+
+        async def fetch(page):
+            if page == 1:
+                return listing("first")
+            if page == 2:
+                raise ValueError("HTTP 503")
+            return SimpleNamespace(notices=[new], invalid=0)
+
+        cache = {2: SimpleNamespace(notices=[old], invalid=0)}
+        notices, _, _ = await source.collect_pages(3, fetch, (ValueError,), cache)
+        self.assertEqual(next(n for n in notices if n.url == "same").title, "new")

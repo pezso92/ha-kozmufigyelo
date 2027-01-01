@@ -70,7 +70,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         return {
             "notices": selected,
             "invalid": invalid,
-            "checked": dt_util.utcnow() if complete else previous.get("checked"),
+            "checked": dt_util.utcnow() if not failures else previous.get("checked"),
             "failed_pages": sorted(failures),
             "complete": complete,
         }

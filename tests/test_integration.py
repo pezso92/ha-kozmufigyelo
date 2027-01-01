@@ -170,3 +170,11 @@ async def test_partial_on_first_refresh_has_no_full_success_timestamp(hass, webs
     entry = await add_town(hass, pages=2)
     assert state(hass, entry, "latest").attributes["complete"] is False
     assert state(hass, entry, "checked").state == "unknown"
+
+
+async def test_unreadable_notice_still_updates_success_timestamp(hass, website):
+    website["html"] = page(extra=box("Értesítő - Pécel", "2026.12.30.", "x"))
+    entry = await add_town(hass)
+    assert state(hass, entry, "checked").state != "unknown"
+    assert state(hass, entry, "latest").attributes["complete"] is False
+    assert state(hass, entry, "latest").attributes["unreadable_notices"] == 1
