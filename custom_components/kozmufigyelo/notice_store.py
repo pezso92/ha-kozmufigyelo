@@ -33,10 +33,10 @@ class NoticeStore:
         """Return whether there are notices awaiting delivery."""
         return bool(self._state and self._state.get("pending"))
 
-    async def async_record(self, first_page, notices, pages_failed, matches_town):
+    async def async_record(self, first_page, notices, incomplete, matches_town):
         """Save the new watermark and matching pending notices together."""
         async with self._lock:
-            state, new = find_new(self._state, first_page, notices, pages_failed)
+            state, new = find_new(self._state, first_page, notices, incomplete)
             pending = list((self._state or {}).get("pending", []))
             pending_urls = {item["url"] for item in pending}
             for notice in new:

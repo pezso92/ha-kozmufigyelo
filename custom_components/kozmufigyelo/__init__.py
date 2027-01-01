@@ -83,7 +83,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await notices_store.async_record(
                 cache[1].notices,
                 all_notices,
-                bool(failures),
+                # Unreadable boxes can hide notices below the visible first-page floor.
+                # Keep the previous floor until both pages and notices are readable.
+                bool(failures or invalid),
                 lambda notice: matches(notice, entry.data[CONF_TOWN]),
             )
         except (OSError, HomeAssistantError) as err:
