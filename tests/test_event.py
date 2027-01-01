@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.components.homeassistant.triggers import state as state_trigger
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import CoreState
 from homeassistant.helpers import device_registry, entity_registry
 from homeassistant.helpers.storage import Store
@@ -182,7 +183,11 @@ async def test_setup_retry_reports_pending_notice(hass, website, watch):  # noqa
     assert not await hass.config_entries.async_setup(entry.entry_id)
     website["status"] = 200
     website["html"] = with_new(NEW)
-    assert await hass.config_entries.async_setup(entry.entry_id)
+    # The scheduled retry uses the entry's locked setup, even in SETUP_RETRY.
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    entry.async_cancel_retry_setup()
+    await entry.async_setup_locked(hass)
+    assert entry.state is ConfigEntryState.LOADED
     await hass.async_block_till_done()
     assert received == ["uj-0"]
 
