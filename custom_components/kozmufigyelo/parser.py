@@ -31,10 +31,13 @@ class Listing:
 
 def _is_notice_url(url: str) -> bool:
     """Accept only individual news pages on the provider's own host."""
-    parsed = urlparse(url)
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return False
     return (
         parsed.scheme == "https"
-        and parsed.hostname == "dpmv.hu"
+        and parsed.netloc.lower() == "dpmv.hu"
         and parsed.path.startswith("/hirek/")
         and len(parsed.path) > len("/hirek/")
     )
@@ -73,7 +76,11 @@ class ListingParser(HTMLParser):
         elif tag == "br":
             self._text.append(" ")
         elif tag == "a":
-            url = urljoin(BASE, values.get("href") or "")
+            try:
+                url = urljoin(BASE, values.get("href") or "")
+            except ValueError:
+                # A malformed link must not prevent parsing the rest of the page.
+                url = ""
             is_title = "title" in classes
             self._is_news = self._is_news or is_title or _is_notice_url(url)
             if is_title and "title" not in self._record:
