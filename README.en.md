@@ -10,7 +10,7 @@
 Public notices from Hungarian utility providers in Home Assistant, filtered by town. It currently follows the news page of **DPMV**, a water utility serving towns in Pest County.
 
 > [!WARNING]
-> **Experimental version (0.1.0).** A match is a published notice, not a confirmed outage. No match does not mean that there is no outage. Always rely on the provider's own information when it matters.
+> **Experimental version (0.1.1).** A match is a published notice, not a confirmed outage. No match does not mean that there is no outage. Always rely on the provider's own information when it matters.
 
 ## Features
 

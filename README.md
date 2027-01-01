@@ -10,7 +10,7 @@
 Magyar közműszolgáltatók nyilvános közleményei a Home Assistantban, településre szűrve. Jelenleg a **DPMV** (Dél-Pest Megyei Víziközmű Szolgáltató Zrt.) híroldalát figyeli.
 
 > [!WARNING]
-> **Kísérleti verzió (0.1.0).** A találat közlemény, nem igazolt vízszünet, és a találat hiánya sem jelenti, hogy nincs kimaradás. Fontos ügyben mindig a szolgáltató tájékoztatása az irányadó.
+> **Kísérleti verzió (0.1.1).** A találat közlemény, nem igazolt vízszünet, és a találat hiánya sem jelenti, hogy nincs kimaradás. Fontos ügyben mindig a szolgáltató tájékoztatása az irányadó.
 
 ## Mit tud?
 
