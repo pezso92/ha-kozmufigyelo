@@ -69,7 +69,7 @@ The **New notice** event entity fires once for each new notice that matches the 
 - An old notice that appears when a failed page recovers is not reported as new.
 - Events can be up to 6 hours late. Editing the text of a notice with the same URL and publication time does not report it again.
 - Notices dated at or below the stored threshold do not trigger events. A new notice published in the same minute as the threshold can be missed.
-- If Home Assistant stops between saving the state and firing the event, the event can be lost.
+- Detected matches are saved in a persistent queue and removed after firing. If Home Assistant stops between firing and saving the removal, that event can be repeated.
 
 ```yaml
 alias: New water utility notice
@@ -92,6 +92,8 @@ actions:
 ```
 
 `mode: queued` makes sure that you are notified about each one when several notices appear at once.
+
+If local storage fails, notice sensors keep updating. The `notice_storage_available` attribute becomes false and event storage is retried at the next poll. Notices that disappear from the source during a storage outage may be missed.
 
 ## Icons
 

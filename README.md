@@ -69,7 +69,7 @@ Az **Új közlemény** eseményentitás minden új, a településre illeszkedő 
 - Egy helyreállt oldalról előkerülő régi közlemény nem számít újnak.
 - A jelzés akár 6 órát késhet. Azonos URL és változatlan közzétételi idő mellett a szöveg módosítása nem jelez újra.
 - A küszöbbel azonos vagy annál régebbi időbélyegű közlemény nem vált ki eseményt. Az azonos percben közzétett új hír így kimaradhat.
-- Ha a Home Assistant az állapot mentése és az esemény elküldése között leáll, a jelzés elveszhet.
+- A felismert találatok tartós várólistára kerülnek, és az esemény elküldése után törlődnek róla. Ha a HA a jelzés és a törlés között leáll, az adott jelzés megismétlődhet.
 
 ```yaml
 alias: Új vízszolgáltatói közlemény
@@ -92,6 +92,8 @@ actions:
 ```
 
 A `mode: queued` azért kell, hogy egyszerre több új közleménynél mindegyikről kapj értesítést.
+
+Ha a helyi tárolás hibás, a találati szenzorok tovább frissülnek. A `notice_storage_available` attribútum ilyenkor hamis, az események mentését a következő lekérdezés újrapróbálja. A lemezhiba alatt a forrásból eltűnő hírek kimaradhatnak.
 
 ## Ikonok
 
