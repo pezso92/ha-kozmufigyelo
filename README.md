@@ -67,7 +67,9 @@ Az **Új közlemény** eseményentitás minden új, a településre illeszkedő 
 - Az első beolvasás nem küld eseményt, csak megjegyzi a már meglévő közleményeket.
 - A megjegyzett állapot túléli az újraindítást. A leállás alatt megjelent közleményeket indulás után jelzi, ha még szerepelnek a vizsgált oldalakon.
 - Egy helyreállt oldalról előkerülő régi közlemény nem számít újnak.
-- A jelzés akár 6 órát késhet. Utólag átírt közleményre nem jelez újra.
+- A jelzés akár 6 órát késhet. Azonos URL és változatlan közzétételi idő mellett a szöveg módosítása nem jelez újra.
+- A küszöbbel azonos vagy annál régebbi időbélyegű közlemény nem vált ki eseményt. Az azonos percben közzétett új hír így kimaradhat.
+- Ha a Home Assistant az állapot mentése és az esemény elküldése között leáll, a jelzés elveszhet.
 
 ```yaml
 alias: Új vízszolgáltatói közlemény

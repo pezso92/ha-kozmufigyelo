@@ -56,3 +56,11 @@ def test_state_stays_small():
         state, new = check(state, [day, day - 1], [day - 2])
         assert new == [day]
         assert len(state["seen"]) <= 2
+
+
+def test_notice_at_the_floor_is_not_reported():
+    """Avoid reporting old notices that reappear at the time boundary."""
+    state, _ = check(None, [20, 18])
+    first = [notice(20), notice(18, "https://dpmv.hu/hirek/another")]
+    _, new = find_new(state, first, first, False)
+    assert new == []
