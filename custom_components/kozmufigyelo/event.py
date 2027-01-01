@@ -1,15 +1,18 @@
 """Event entity for newly published DPMV notices."""
 
 import asyncio
+import logging
 
 from homeassistant.components.event import EventEntity
-from homeassistant.core import callback
+from homeassistant.core import CoreState, callback
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import CONF_TOWN, DOMAIN
 
 EVENT_NEW_NOTICE = "new_notice"
+_LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -33,6 +36,8 @@ class NewNoticeEvent(CoordinatorEntity, EventEntity):
         self._town = entry.data[CONF_TOWN]
         self._started = False
         self._report_task = None
+        self._cancel_retry = None
+        self._retry_delay = 60
         self._attr_unique_id = f"{entry.entry_id}_{EVENT_NEW_NOTICE}"
         self._attr_device_info = {"identifiers": {(DOMAIN, entry.entry_id)}}
 
@@ -50,6 +55,9 @@ class NewNoticeEvent(CoordinatorEntity, EventEntity):
     async def async_will_remove_from_hass(self):
         """Stop delivery when the entity is unloaded."""
         self._started = False
+        if self._cancel_retry:
+            self._cancel_retry()
+            self._cancel_retry = None
         if self._report_task and not self._report_task.done():
             self._report_task.cancel()
             await asyncio.gather(self._report_task, return_exceptions=True)
@@ -65,10 +73,17 @@ class NewNoticeEvent(CoordinatorEntity, EventEntity):
         """Start at most one delivery task for this entity."""
         if (
             self._started
+            and self._cancel_retry is None
             and self.coordinator.notice_store.has_pending
             and (self._report_task is None or self._report_task.done())
         ):
             self._report_task = self.hass.async_create_task(self._async_report())
+
+    @callback
+    def _retry_report(self, _now):
+        """Retry delivery after a storage failure."""
+        self._cancel_retry = None
+        self._schedule_report()
 
     @callback
     def _fire_notice(self, notice):
@@ -87,8 +102,20 @@ class NewNoticeEvent(CoordinatorEntity, EventEntity):
 
     async def _async_report(self):
         """Deliver pending notices oldest first and checkpoint each event."""
-        while self._started and await self.coordinator.notice_store.async_deliver_one(
-            self._fire_notice
-        ):
+        while self._started and self.hass.state is CoreState.running:
+            try:
+                delivered = await self.coordinator.notice_store.async_deliver_one(
+                    self._fire_notice
+                )
+            except OSError as err:
+                _LOGGER.warning("Could not checkpoint notice delivery, retrying: %s", err)
+                self._cancel_retry = async_call_later(
+                    self.hass, self._retry_delay, self._retry_report
+                )
+                self._retry_delay = min(self._retry_delay * 2, 900)
+                return
+            if not delivered:
+                return
+            self._retry_delay = 60
             # Keep consecutive event timestamps distinct.
             await asyncio.sleep(0.01)

@@ -26,7 +26,7 @@ EXPECTED_ERRORS = (aiohttp.ClientError, TimeoutError, ValueError, UnicodeError)
 
 def _store(hass: HomeAssistant, entry: ConfigEntry) -> Store:
     """Return the storage that remembers which notices were already seen."""
-    return Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}")
+    return Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}", atomic_writes=True)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -36,7 +36,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     reported_failures = {}
     reported_invalid = 0
     store = _store(hass, entry)
-    notices_store = NoticeStore(store)
+    notices_store = NoticeStore(store, lambda: _store(hass, entry))
     await notices_store.async_load()
 
     async def fetch_page(page):

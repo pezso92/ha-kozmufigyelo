@@ -10,15 +10,23 @@ from .parser import Notice
 class NoticeStore:
     """Serialize detection and delivery against the same persistent state."""
 
-    def __init__(self, storage):
+    def __init__(self, storage, readback):
         """Wrap a Home Assistant storage object."""
         self._storage = storage
+        self._readback = readback
         self._state = None
+        self._fired_url = None
         self._lock = asyncio.Lock()
 
     async def async_load(self):
         """Load state, including queues written by earlier runs."""
         self._state = await self._storage.async_load()
+
+    async def _async_save(self, state):
+        """Verify writes because Home Assistant storage can log and suppress write errors."""
+        await self._storage.async_save(state)
+        if await self._readback().async_load() != state:
+            raise OSError("Could not verify the saved notice state")
 
     @property
     def has_pending(self):
@@ -37,7 +45,7 @@ class NoticeStore:
                     pending_urls.add(notice.url)
             state["pending"] = pending
             if state != self._state:
-                await self._storage.async_save(state)
+                await self._async_save(state)
                 self._state = state
 
     async def async_deliver_one(self, fire):
@@ -46,8 +54,11 @@ class NoticeStore:
             if not self.has_pending:
                 return False
             notice = Notice(**self._state["pending"][0])
-            fire(notice)
+            if self._fired_url != notice.url:
+                fire(notice)
+                self._fired_url = notice.url
             state = {**self._state, "pending": self._state["pending"][1:]}
-            await self._storage.async_save(state)
+            await self._async_save(state)
             self._state = state
+            self._fired_url = None
             return True
