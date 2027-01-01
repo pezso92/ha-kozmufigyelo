@@ -69,7 +69,9 @@ async def test_reports_each_new_matching_notice_once(hass, website, watch):  # n
     assert hass.states.get(entity_id).state == "unknown"
     await attach(entity_id)
     other = ("Értesítő - Gyál", "2026-12-30 11:00", "")
-    website["html"] = with_new(NEW, other, ("Értesítő - Pécel", "2026-12-31 10:00", "Még újabb"))
+    website["html"] = with_new(
+        NEW, other, ("Értesítő - Pécel", "2026-12-31 10:00", "Még újabb")
+    )
     await refresh(hass, entry)
     assert received == ["uj-0", "uj-2"]
     attributes = hass.states.get(entity_id).attributes
@@ -87,7 +89,7 @@ async def test_reports_each_new_matching_notice_once(hass, website, watch):  # n
     assert received == ["uj-0", "uj-2"]
 
 
-async def test_restart_keeps_seen_notices_and_reports_missed_ones(hass, website, watch):  # noqa: F811
+async def test_restart_reports_missed_notices(hass, website, watch):  # noqa: F811
     attach, received = watch
     entry = await add_town(hass)
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -129,3 +131,26 @@ async def test_removing_the_town_deletes_its_storage(hass, website):  # noqa: F8
     await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
     assert await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}").async_load() is None
+
+
+async def test_pending_event_survives_reload_before_start(hass, website, watch):  # noqa: F811
+    """A notice detected before startup is delivered after a reload."""
+    hass.set_state(CoreState.starting)
+    attach, received = watch
+    entry = await add_town(hass)
+    website["html"] = with_new(NEW)
+    await refresh(hass, entry)
+    stored = await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}").async_load()
+    assert len(stored["pending"]) == 1
+    assert received == []
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    await attach(event_id(hass, entry))
+    assert received == []
+    hass.set_state(CoreState.running)
+    hass.bus.async_fire("homeassistant_started")
+    await hass.async_block_till_done()
+    assert received == ["uj-0"]
+    stored = await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}").async_load()
+    assert stored["pending"] == []

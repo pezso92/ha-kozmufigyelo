@@ -13,7 +13,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .const import CONF_PAGES, CONF_TOWN, DOMAIN
-from .new_notices import find_new
+from .notice_store import NoticeStore
 from .parser import matches, parse_listing
 from .source_health import collect_pages
 
@@ -36,7 +36,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     reported_failures = {}
     reported_invalid = 0
     store = _store(hass, entry)
-    seen_state = await store.async_load()
+    notices_store = NoticeStore(store)
+    await notices_store.async_load()
 
     async def fetch_page(page):
         async with asyncio.timeout(25):
@@ -54,7 +55,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         return await hass.async_add_executor_job(parse_listing, html)
 
     async def update():
-        nonlocal reported_failures, reported_invalid, seen_state
+        nonlocal reported_failures, reported_invalid
         try:
             all_notices, failures, invalid = await collect_pages(
                 entry.data[CONF_PAGES], fetch_page, EXPECTED_ERRORS, cache
@@ -75,12 +76,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             key=lambda n: n.published,
             reverse=True,
         )
-        # All towns' notices are remembered, so better matching never turns old ones into new.
-        new_state, new = find_new(seen_state, cache[1].notices, all_notices, bool(failures))
-        if new_state != seen_state:
-            seen_state = new_state
-            await store.async_save(seen_state)
-        coordinator.new_notices.extend(n for n in new if matches(n, entry.data[CONF_TOWN]))
+        # Remember all towns so changes to matching cannot turn old notices into new ones.
+        await notices_store.async_record(
+            cache[1].notices,
+            all_notices,
+            bool(failures),
+            lambda notice: matches(notice, entry.data[CONF_TOWN]),
+        )
         previous = coordinator.data or {}
         complete = not failures and not invalid
         return {
@@ -98,8 +100,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         update_method=update,
         update_interval=timedelta(hours=6),
     )
-    # The event entity empties this list.
-    coordinator.new_notices = []
+    coordinator.notice_store = notices_store
     await coordinator.async_config_entry_first_refresh()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
