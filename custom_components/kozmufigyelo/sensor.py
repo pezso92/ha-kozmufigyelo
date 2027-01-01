@@ -18,6 +18,13 @@ class NoticeSensor(CoordinatorEntity, SensorEntity):
         if kind == 'checked': self._attr_device_class = SensorDeviceClass.TIMESTAMP
 
     @property
+    def available(self):
+        # Last full refresh remains visible when the source subsequently fails.
+        if self.kind == 'checked':
+            return self.coordinator.data is not None
+        return super().available
+
+    @property
     def native_value(self):
         data = self.coordinator.data
         if self.kind == 'count': return len(data['notices'])
@@ -26,6 +33,8 @@ class NoticeSensor(CoordinatorEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self):
-        if self.kind != 'latest': return None
-        notices = self.coordinator.data['notices']
-        return {'town': self.entry.data[CONF_TOWN], 'pages_checked': self.entry.data[CONF_PAGES], 'coverage': 'listing_title_and_excerpt_only', 'notices': [{'title': n.title, 'url': n.url, 'published_local': n.published, 'excerpt': n.excerpt} for n in notices[:20]]}
+        data = self.coordinator.data
+        attrs = {'source_available': self.coordinator.last_update_success, 'complete': data['complete'] and self.coordinator.last_update_success, 'failed_pages': data['failed_pages'], 'attempted_utc': data['attempted'].isoformat()}
+        if self.kind == 'latest':
+            attrs.update({'town': self.entry.data[CONF_TOWN], 'pages_checked': self.entry.data[CONF_PAGES], 'coverage': 'listing_title_and_excerpt_only', 'notices': [{'title': n.title, 'url': n.url, 'published_local': n.published, 'excerpt': n.excerpt} for n in data['notices'][:20]]})
+        return attrs

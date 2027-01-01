@@ -12,7 +12,7 @@ Home Assistant egyedi integráció a DPMV nyilvános híroldalának település 
 4. **Beállítások → Eszközök és szolgáltatások → Integráció hozzáadása → Közműfigyelő**. Add meg a település nevét (pl. Szigethalom), és a vizsgált hírlistaoldalak számát (1–3).
 5. A létrejövő eszközön megtalálható a legutóbbi találat, a megvizsgált oldalakon talált közlemények száma és az utolsó sikeres frissítés ideje. A legutóbbi találat attribútumai tartalmazzák a címeket, közzétételi időpontokat, előnézeteket és linkeket, legfeljebb 20 találatig.
 
-Frissítés hatóránként. Ha egy vizsgált oldal nem érhető el vagy a felismert szerkezet megváltozik, az entitások elérhetetlenné válnak; a hiba **nem** jelent nulla találatot. Az integráció a megadott települést helyben hasonlítja össze a letöltött oldalakkal; a településnevet nem küldi a DPMV-nek lekérdezési paraméterként.
+Frissítés hatóránként. Az első oldal hibája esetén a találati entitások elérhetetlenné válnak; ez nem jelent nulla találatot. Ha csak egy későbbi oldal hibázik, az elérhető oldalak eredménye részleges: az entitások `complete` attribútuma hamis, a `failed_pages` felsorolja a hibás oldalakat. A találatok száma ilyenkor csak az elért oldalakra vonatkozik. Az utolsó teljes sikeres frissítés ideje hiba esetén is megmarad a futó integrációban; újraindítás után az első teljes frissítésig ismeretlen lehet. Az integráció a megadott települést helyben hasonlítja össze a letöltött oldalakkal; a településnevet nem küldi a DPMV-nek lekérdezési paraméterként.
 
 ## Korlátok
 

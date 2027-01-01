@@ -1,42 +1,59 @@
 """DPMV notice integration."""
 import asyncio
+import logging
 from datetime import timedelta
+
 import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
-from .const import DOMAIN, CONF_TOWN, CONF_PAGES
-from .parser import parse_listing, matches
+
+from .const import CONF_PAGES, CONF_TOWN, DOMAIN
+from .parser import matches, parse_listing
+from .source_health import collect_pages
 
 PLATFORMS = ['sensor']
 MAX_BYTES = 1_500_000
+_LOGGER = logging.getLogger(__name__)
+EXPECTED_ERRORS = (aiohttp.ClientError, TimeoutError, ValueError, UnicodeError)
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     session = async_get_clientsession(hass)
+
+    async def fetch_page(page):
+        async with asyncio.timeout(25):
+            async with session.get('https://dpmv.hu/hirek', params={'oldal': page}, allow_redirects=False) as response:
+                if response.status != 200:
+                    raise ValueError(f'HTTP {response.status}')
+                body = bytearray()
+                async for chunk in response.content.iter_chunked(65536):
+                    body.extend(chunk)
+                    if len(body) > MAX_BYTES:
+                        raise ValueError('response too large')
+                html = body.decode('utf-8-sig')
+        return await hass.async_add_executor_job(parse_listing, html)
+
     async def update():
-        all_notices = {}
         try:
-            for page in range(1, entry.data[CONF_PAGES] + 1):
-                async with asyncio.timeout(25):
-                    async with session.get('https://dpmv.hu/hirek', params={'oldal': page}, allow_redirects=False) as response:
-                        if response.status != 200:
-                            raise ValueError(f'HTTP {response.status}')
-                        body = bytearray()
-                        async for chunk in response.content.iter_chunked(65536):
-                            body.extend(chunk)
-                            if len(body) > MAX_BYTES:
-                                raise ValueError('response too large')
-                        html = body.decode('utf-8-sig')
-                notices = await hass.async_add_executor_job(parse_listing, html)
-                for notice in notices:
-                    all_notices[notice.url] = notice
-            selected = sorted((n for n in all_notices.values() if matches(n, entry.data[CONF_TOWN])), key=lambda n: n.published, reverse=True)
-            return {'notices': selected, 'checked': dt_util.utcnow()}
-        except (aiohttp.ClientError, TimeoutError, ValueError, UnicodeError) as err:
-            raise UpdateFailed(f'DPMV listing unavailable: {err}') from err
-    coordinator = DataUpdateCoordinator(hass, logger=__import__('logging').getLogger(__name__), name=f'Közműfigyelő {entry.data[CONF_TOWN]}', update_method=update, update_interval=timedelta(hours=6))
+            all_notices, failed = await collect_pages(entry.data[CONF_PAGES], fetch_page, EXPECTED_ERRORS)
+        except EXPECTED_ERRORS as err:
+            raise UpdateFailed(f'DPMV first page unavailable: {err}') from err
+        if failed:
+            _LOGGER.warning('DPMV listing incomplete; failed page numbers: %s', failed)
+        selected = sorted((n for n in all_notices if matches(n, entry.data[CONF_TOWN])), key=lambda n: n.published, reverse=True)
+        previous = coordinator.data or {}
+        now = dt_util.utcnow()
+        return {
+            'notices': selected,
+            'checked': previous.get('checked') if failed else now,
+            'attempted': now,
+            'failed_pages': failed,
+            'complete': not failed,
+        }
+
+    coordinator = DataUpdateCoordinator(hass, logger=_LOGGER, name=f'Közműfigyelő {entry.data[CONF_TOWN]}', update_method=update, update_interval=timedelta(hours=6))
     await coordinator.async_config_entry_first_refresh()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
