@@ -37,7 +37,7 @@ def _is_notice_url(url: str) -> bool:
         return False
     return (
         parsed.scheme == "https"
-        and parsed.hostname == "dpmv.hu"
+        and parsed.netloc.lower() == "dpmv.hu"
         and parsed.path.startswith("/hirek/")
         and len(parsed.path) > len("/hirek/")
     )

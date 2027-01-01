@@ -2,7 +2,7 @@
 
 import pytest
 
-from custom_components.kozmufigyelo.parser import Notice, matches, parse_listing
+from custom_components.kozmufigyelo.parser import Notice, _is_notice_url, matches, parse_listing
 
 from .listing import ROWS, box, page
 
@@ -73,6 +73,30 @@ def test_malformed_links_do_not_discard_the_listing():
     assert listing.invalid == 1
     assert len(listing.notices) == len(ROWS) + 1
     assert listing.notices[0].url == "https://dpmv.hu/hirek/valid"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        r"https://evil.com\@dpmv.hu/hirek/a",
+        "https://dpmv.hu:abc/hirek/a",
+        "https://user@dpmv.hu/hirek/a",
+        "https://dpmv.hu:443/hirek/a",
+    ],
+)
+def test_notice_url_rejects_noncanonical_authority(url):
+    assert not _is_notice_url(url)
+    broken = (
+        f'<div class="box"><a class="title" href="{url}">Értesítő - Gyál</a>'
+        '<small>2026-12-30 10:00</small></div>'
+    )
+    listing = parse_listing(page(extra=broken))
+    assert listing.invalid == 1
+    assert len(listing.notices) == len(ROWS)
+
+
+def test_notice_url_accepts_provider_host_case_insensitively():
+    assert _is_notice_url("https://DPMV.HU/hirek/a")
 
 
 @pytest.mark.parametrize(
