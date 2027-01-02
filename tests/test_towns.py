@@ -120,6 +120,30 @@ async def test_general_events_are_optional(hass, website, watch):  # noqa: F811
     assert hass.states.get(entity_id).attributes["event_type"] == "general_notice"
 
 
+async def test_turning_general_events_off_drops_queued_ones(hass, website, watch):  # noqa: F811
+    """A general notice queued before the change must not fire after it."""
+    attach, received = watch
+    entry = await add_town(hass)
+    hass.config_entries.async_update_entry(
+        entry, options={CONF_PAGES: 1, CONF_GENERAL_EVENTS: True}
+    )
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    website["html"] = with_new(GENERAL, NEW)
+    await refresh(hass, entry)
+    # Home Assistant is not running yet, so both notices wait in the queue.
+    assert hass.data[DOMAIN][entry.entry_id].notice_store.summary()["pending"] == 2
+    await attach(event_id(hass, entry))
+    hass.config_entries.async_update_entry(
+        entry, options={CONF_PAGES: 1, CONF_GENERAL_EVENTS: False}
+    )
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    hass.set_state(CoreState.running)
+    hass.bus.async_fire("homeassistant_started")
+    await hass.async_block_till_done()
+    assert received == ["uj-1"]
+    assert not hass.data[DOMAIN][entry.entry_id].notice_store.has_pending
+
+
 async def test_disabled_event_does_not_collect_notices(hass, website, watch):  # noqa: F811
     hass.set_state(CoreState.running)
     attach, received = watch

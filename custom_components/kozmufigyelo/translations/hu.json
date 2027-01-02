@@ -61,7 +61,7 @@
           "general_events": "Esemény a település nélküli közleményekről is"
         },
         "data_description": {
-          "general_events": "Például vízkorlátozási felhívás, de nyitvatartás vagy számlázás is lehet."
+          "general_events": "Olyan közlemények, amelyekben az integráció nem ismert fel ellátott települést. Lehet vízkorlátozás, de nyitvatartás vagy számlázás is."
         }
       }
     }

@@ -61,7 +61,7 @@
           "general_events": "Fire events for notices without a town too"
         },
         "data_description": {
-          "general_events": "For example a call to restrict water use, but also opening hours or billing."
+          "general_events": "Notices in which the integration did not recognize a served town. They can be about water restrictions, but also opening hours or billing."
         }
       }
     }

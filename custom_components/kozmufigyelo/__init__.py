@@ -88,6 +88,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             [n for n in newest if names_no_town(n, town)],
         )
 
+    def reportable(notice):
+        """Apply the current settings, also to notices queued under earlier ones."""
+        return matches(notice, town) or (general_events(entry) and names_no_town(notice, town))
+
     def event_enabled():
         """Without the event entity nothing would empty the queue."""
         registry = er.async_get(hass)
@@ -114,7 +118,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             _LOGGER.warning("%s DPMV notices could not be read and were skipped", invalid)
         reported_invalid = invalid
         selected, general = select(all_notices)
-        reportable = {n.url for n in (selected + general if general_events(entry) else selected)}
         # Remember all towns so changes to matching cannot turn old notices into new ones.
         try:
             await notices_store.async_record(
@@ -123,7 +126,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 # Unreadable boxes can hide notices below the visible first-page floor.
                 # Keep the previous floor until both pages and notices are readable.
                 bool(failures or invalid),
-                lambda notice: notice.url in reportable,
+                reportable,
                 event_enabled(),
             )
         except (OSError, HomeAssistantError) as err:
@@ -155,6 +158,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         update_interval=timedelta(hours=6),
     )
     coordinator.notice_store = notices_store
+    coordinator.reportable = reportable
     await coordinator.async_config_entry_first_refresh()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

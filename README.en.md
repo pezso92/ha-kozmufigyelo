@@ -68,7 +68,7 @@ Data is refreshed every 6 hours.
 | --- | --- |
 | Latest matching notice | Title of the newest notice that names your town. |
 | Matching notices | Number of matching notices on the checked pages. This is not the number of active outages. |
-| Notice without a town | Title of the newest notice that names none of the served towns. It can be a water restriction, but also opening hours or billing. |
+| Notice without a town | Title of the newest notice in which the integration did not recognize a served town. It can be a water restriction, but also opening hours or billing. |
 | Last successful refresh | Time when all checked pages were last downloaded successfully. |
 
 The attributes of Latest matching notice and Notice without a town hold the title, link, publication time and excerpt of up to 20 notices.
@@ -148,7 +148,7 @@ If you previously added the same town both with and without accents, both entrie
 ## Limitations
 
 - Full articles, PDFs and images are not checked, only titles and short excerpts.
-- Notices without a town are not ranked, and the integration cannot tell whether they affect you.
+- Notices without a town can include ones that name a place outside the list or use a rare word form. The integration cannot tell whether they affect you.
 - Not every inflected form is recognized.
 - Old notices stay visible while they are on the checked pages.
 - The publication time is not the start or end of the event.

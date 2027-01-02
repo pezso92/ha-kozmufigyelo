@@ -112,7 +112,7 @@ class NewNoticeEvent(CoordinatorEntity, EventEntity):
         while self._started and self.hass.state is CoreState.running:
             try:
                 delivered = await self.coordinator.notice_store.async_deliver_one(
-                    self._fire_notice
+                    self._fire_notice, self.coordinator.reportable
                 )
             except (OSError, HomeAssistantError) as err:
                 _LOGGER.warning("Could not checkpoint notice delivery, retrying: %s", err)

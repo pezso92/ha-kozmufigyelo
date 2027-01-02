@@ -68,7 +68,7 @@ Az adatok 6 óránként frissülnek.
 | --- | --- |
 | Legutóbbi találat | A településedet megnevező legfrissebb közlemény címe. |
 | Közleménytalálatok száma | Az illeszkedő közlemények száma a vizsgált oldalakon. Nem az aktív hibák száma. |
-| Település nélküli közlemény | A legfrissebb olyan közlemény címe, amely egyik ellátott települést sem nevezi meg. Lehet vízkorlátozás, de nyitvatartás vagy számlázás is. |
+| Település nélküli közlemény | A legfrissebb olyan közlemény címe, amelyben az integráció nem ismert fel ellátott települést. Lehet vízkorlátozás, de nyitvatartás vagy számlázás is. |
 | Utolsó sikeres frissítés | Az összes vizsgált oldal legutóbbi sikeres letöltésének ideje. |
 
 A Legutóbbi találat és a Település nélküli közlemény attribútumai legfeljebb 20 közlemény címét, linkjét, közzétételi idejét és előnézetét tartalmazzák.
@@ -148,7 +148,7 @@ Ha korábban ugyanazt a települést ékezettel és ékezet nélkül is felvette
 ## Korlátok
 
 - A teljes cikkeket, PDF-eket és képeket nem vizsgálja, csak a címet és a rövid előnézetet.
-- A település nélküli közleményeket nem rangsorolja, és azt sem tudja, érintenek-e téged.
+- A település nélküli közlemények között olyan is lehet, amely a listán kívüli települést vagy ritka ragozott alakot említ. Azt sem tudja az integráció, hogy érintenek-e téged.
 - Nem minden ragozott alakot ismer fel.
 - A régi közlemények is láthatók maradnak, amíg a vizsgált oldalakon szerepelnek.
 - A közzétételi idő nem az esemény kezdete vagy vége.

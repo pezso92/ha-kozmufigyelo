@@ -61,13 +61,16 @@ class NoticeStore:
                 await self._async_save(state)
                 self._state = state
 
-    async def async_deliver_one(self, fire):
-        """Fire one event, then checkpoint it. A crash can cause a repeat."""
+    async def async_deliver_one(self, fire, reportable=lambda _notice: True):
+        """Fire one event, then checkpoint it. A crash can cause a repeat.
+
+        A notice that the current settings no longer report is dropped without an event.
+        """
         async with self._lock:
             if not self.has_pending:
                 return False
             notice = Notice(**self._state["pending"][0])
-            if self._fired_url != notice.url:
+            if self._fired_url != notice.url and reportable(notice):
                 fire(notice)
                 self._fired_url = notice.url
             state = {**self._state, "pending": self._state["pending"][1:]}
