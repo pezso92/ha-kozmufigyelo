@@ -10,7 +10,7 @@
 Public notices from Hungarian utility providers in Home Assistant, filtered by town. It currently follows the news page of **DPMV**, a water utility serving towns in Pest County.
 
 > [!WARNING]
-> **Experimental version (0.1.1).** A match is a published notice, not a confirmed outage. No match does not mean that there is no outage. Always rely on the provider's own information when it matters.
+> **Experimental version (0.1.2).** A match is a published notice, not a confirmed outage. No match does not mean that there is no outage. Always rely on the provider's own information when it matters.
 
 ## Features
 
@@ -51,6 +51,10 @@ On older Home Assistant versions, you can use the manual installation below.
 You can change the number of pages later using the **gear icon** on the town entry. The town and remembered notices are preserved.
 
 New entries treat accented and unaccented town names as equivalent. If both were added previously, both entries remain. You can remove one manually if needed.
+
+**Upgrade and rollback**
+
+Version 0.1.2 migrates town identifiers in place. Simply switching back to 0.1.1 can cause a migration error. Make a Home Assistant backup before upgrading and restore the pre-upgrade backup if you need to roll back.
 
 ## Sensors
 
