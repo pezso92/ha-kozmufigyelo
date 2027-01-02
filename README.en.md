@@ -50,6 +50,14 @@ On older Home Assistant versions, you can use the manual installation below.
 
 You can change the number of pages later using the **gear icon** on the town entry. The town and remembered notices are preserved.
 
+## Personal dashboard card
+
+The [Markdown card example](examples/dashboard-card.yaml) discovers configured Közműfigyelő towns and lists recent matching notices with links. Add a Markdown card to your dashboard and paste the file into its code editor.
+
+The empty `towns` list shows all configured towns. Enter exact town names to filter the card and omit older duplicate entries if desired. Set `max_items` to the number of notices to show per town, up to 20.
+
+The card warns about unavailable entities and incomplete listings. A notice does not confirm an outage.
+
 New entries treat accented and unaccented town names as equivalent. If both were added previously, both entries remain. You can remove one manually if needed.
 
 **Upgrade and rollback**

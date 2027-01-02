@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+import yaml
 from aiohttp import ClientSession, web
 from aiohttp.test_utils import TestServer
 from homeassistant import config_entries, loader
@@ -16,7 +17,10 @@ from homeassistant.helpers import (
     frame,
     issue_registry,
 )
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.template import Template
 
+from custom_components.kozmufigyelo.config_flow import pages_fields
 from custom_components.kozmufigyelo.const import CONF_PAGES, CONF_TOWN, DOMAIN
 
 from .listing import box, page
@@ -257,3 +261,43 @@ async def test_migrate_colliding_legacy_entries_keeps_both(hass, website, caplog
     for entry_id, original_state in zip((first_id, second_id), original_states, strict=True):
         assert hass.data[DOMAIN][entry_id].notice_store._state == original_state
         assert not hass.data[DOMAIN][entry_id].notice_store.has_pending
+
+
+def test_page_selector_shows_number_box_and_rejects_fractional_values():
+    """The form exposes a numeric box and accepts only whole page counts."""
+    import voluptuous as vol
+
+    try:
+        from probatio import to_field_list
+    except ImportError:
+        from voluptuous_serialize import convert as to_field_list
+
+    schema = vol.Schema(pages_fields(3))
+    fields = to_field_list(schema, custom_serializer=cv.custom_serializer)
+    assert fields[0]["selector"]["number"]["mode"] == "box"
+    assert fields[0]["default"] == 3
+    for value in (1, 2, 3):
+        assert schema({CONF_PAGES: value})[CONF_PAGES] == value
+    for value in (0, 4, 1.5, "x"):
+        with pytest.raises(vol.Invalid):
+            schema({CONF_PAGES: value})
+
+
+async def test_dashboard_card_filters_towns_and_warns_on_failure(hass, website):
+    """Render the example using real HA template functions and integration entities."""
+    await add_town(hass, town="Pécel")
+    await add_town(hass, town="Szigethalom")
+    path = Path(__file__).resolve().parents[1] / "examples" / "dashboard-card.yaml"
+    card = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert card["type"] == "markdown"
+    content = card["content"].replace("{% set towns = [] %}", "{% set towns = ['Pécel'] %}")
+    rendered = Template(content, hass).async_render(parse_result=False, strict=True)
+    assert "## 💧 Pécel" in rendered
+    assert "## 💧 Szigethalom" not in rendered
+    assert "https://dpmv.hu/hirek/" in rendered
+    website["status"] = 503
+    for coordinator in hass.data[DOMAIN].values():
+        await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    rendered = Template(content, hass).async_render(parse_result=False, strict=True)
+    assert "elérhetetlenek" in rendered

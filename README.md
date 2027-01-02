@@ -50,6 +50,14 @@ Korábbi Home Assistant-verzión a kézi telepítés is használható.
 
 A vizsgált oldalak számát később a település bejegyzésénél lévő **fogaskerék** ikonnal módosíthatod. A település és a megjegyzett közlemények megmaradnak.
 
+## Saját dashboard-kártya
+
+A [Markdown-kártya mintája](examples/dashboard-card.yaml) automatikusan megkeresi a Közműfigyelő településeit, és hivatkozással listázza a legutóbbi találatokat. A dashboard szerkesztésénél adj hozzá egy Markdown-kártyát, majd a kódszerkesztőbe másold a fájl tartalmát.
+
+A mintában a `towns` üres listája minden beállított települést megjelenít. Írj bele pontos településneveket a szűréshez, például `['Szigethalom', 'Pécel']`. Így egy korábbi, azonos településhez tartozó duplikátumot is kihagyhatsz. A `max_items` értéke a településenként megjelenített találatok számát szabályozza, legfeljebb 20-ig.
+
+Az integráció elérhetetlenségre és hiányos listára is figyelmeztet. A kártya közleményeket mutat, a szolgáltatáskiesést nem igazolja.
+
 Az új beállításoknál az ékezetes és ékezet nélküli településnév azonosnak számít. Ha korábban mindkettőt felvetted, mindkét bejegyzés megmarad. Az egyiket szükség esetén kézzel távolíthatod el.
 
 **Frissítés és visszaállítás**
