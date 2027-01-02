@@ -11,8 +11,10 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import CONF_TOWN, DOMAIN
+from .parser import matches
 
 EVENT_NEW_NOTICE = "new_notice"
+EVENT_GENERAL_NOTICE = "general_notice"
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -22,12 +24,12 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class NewNoticeEvent(CoordinatorEntity, EventEntity):
-    """Fire for each new notice that names the town."""
+    """Fire for each new notice that names the town, and optionally for those naming none."""
 
     _attr_has_entity_name = True
     _attr_icon = "mdi:bell-ring-outline"
     _attr_translation_key = EVENT_NEW_NOTICE
-    _attr_event_types = [EVENT_NEW_NOTICE]
+    _attr_event_types = [EVENT_NEW_NOTICE, EVENT_GENERAL_NOTICE]
     # Source outages must not create spurious state-change automations.
     available = True
 
@@ -94,7 +96,7 @@ class NewNoticeEvent(CoordinatorEntity, EventEntity):
     def _fire_notice(self, notice):
         """Publish the event to Home Assistant."""
         self._trigger_event(
-            EVENT_NEW_NOTICE,
+            EVENT_NEW_NOTICE if matches(notice, self._town) else EVENT_GENERAL_NOTICE,
             {
                 "town": self._town,
                 "title": notice.title,

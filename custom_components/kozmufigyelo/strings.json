@@ -3,11 +3,15 @@
     "step": {
       "user": {
         "title": "DPMV közleményfigyelő",
-        "description": "A DPMV hírlistájának címeiben és előnézeteiben keresi a települést. Ez nem igazolja az ingatlan érintettségét. A 0 találat elírt vagy a DPMV által nem ellátott települést is jelenthet.",
+        "description": "Válaszd ki a települést a DPMV ellátási területéről, vagy írj be másikat. A találat közlemény, nem igazolt vízszünet, és a 0 találat sem jelenti, hogy nincs kimaradás.",
         "data": {
           "town": "Település neve",
           "pages": "Vizsgált oldalak száma (1–3)"
         }
+      },
+      "unknown_town": {
+        "title": "Ismeretlen település",
+        "description": "A(z) „{town}” nem szerepel a DPMV közzétett ellátási területén. Elírás vagy más szolgáltató esetén a találatok száma valószínűleg 0 marad. Biztosan hozzáadod?"
       }
     },
     "error": {
@@ -27,11 +31,23 @@
       },
       "checked": {
         "name": "Utolsó sikeres frissítés"
+      },
+      "general": {
+        "name": "Település nélküli közlemény"
       }
     },
     "event": {
       "new_notice": {
-        "name": "Új közlemény"
+        "name": "Új közlemény",
+        "state_attributes": {
+          "event_type": {
+            "name": "Típus",
+            "state": {
+              "new_notice": "Új közlemény",
+              "general_notice": "Új, település nélküli közlemény"
+            }
+          }
+        }
       }
     }
   },
@@ -39,9 +55,13 @@
     "step": {
       "init": {
         "title": "Közműfigyelő beállításai",
-        "description": "Módosítsd a vizsgált hírlistaoldalak számát.",
+        "description": "Ezek a beállítások csak erre a településre érvényesek.",
         "data": {
-          "pages": "Vizsgált oldalak száma (1–3)"
+          "pages": "Vizsgált oldalak száma (1–3)",
+          "general_events": "Esemény a település nélküli közleményekről is"
+        },
+        "data_description": {
+          "general_events": "Például vízkorlátozási felhívás, de nyitvatartás vagy számlázás is lehet."
         }
       }
     }

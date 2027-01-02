@@ -3,11 +3,15 @@
     "step": {
       "user": {
         "title": "DPMV notice monitor",
-        "description": "Searches town names in DPMV news titles and excerpts. This does not confirm whether your address is affected. Zero matches may also mean a misspelled town or one outside the DPMV service area.",
+        "description": "Choose a town from the DPMV service area or type another one. A match is a notice, not a confirmed outage, and zero matches do not mean that there is no outage.",
         "data": {
           "town": "Town",
           "pages": "Number of pages to check (1–3)"
         }
+      },
+      "unknown_town": {
+        "title": "Unknown town",
+        "description": "\"{town}\" is not in DPMV's published service area. If it is misspelled or served by another provider, the number of matches will probably stay at 0. Add it anyway?"
       }
     },
     "error": {
@@ -27,11 +31,23 @@
       },
       "checked": {
         "name": "Last successful refresh"
+      },
+      "general": {
+        "name": "Notice without a town"
       }
     },
     "event": {
       "new_notice": {
-        "name": "New notice"
+        "name": "New notice",
+        "state_attributes": {
+          "event_type": {
+            "name": "Type",
+            "state": {
+              "new_notice": "New notice",
+              "general_notice": "New notice without a town"
+            }
+          }
+        }
       }
     }
   },
@@ -39,9 +55,13 @@
     "step": {
       "init": {
         "title": "Közműfigyelő options",
-        "description": "Change the number of news listing pages to check.",
+        "description": "These settings apply only to this town.",
         "data": {
-          "pages": "Number of pages to check (1–3)"
+          "pages": "Number of pages to check (1–3)",
+          "general_events": "Fire events for notices without a town too"
+        },
+        "data_description": {
+          "general_events": "For example a call to restrict water use, but also opening hours or billing."
         }
       }
     }

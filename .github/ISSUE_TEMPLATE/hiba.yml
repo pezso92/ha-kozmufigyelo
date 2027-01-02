@@ -1,0 +1,33 @@
+name: Hiba / Bug
+description: Valami nem működik / Something does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ez az oldal nyilvános. Ne írj ide jelszót, címet vagy felhasználói azonosítót.
+        This page is public. Do not share passwords, addresses or customer numbers.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Mi történt, és mit vártál? / What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Verziók / Versions
+      placeholder: "Közműfigyelő 0.1.2, Home Assistant 2026.12.3"
+    validations:
+      required: true
+  - type: input
+    id: notice
+    attributes:
+      label: Az érintett DPMV-közlemény linkje / Link to the DPMV notice
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnosztikai fájl vagy napló / Diagnostics file or log
+      description: >-
+        Beállítások → Eszközök és szolgáltatások → Közműfigyelő → a bejegyzés menüje → Diagnosztika letöltése /
+        Settings → Devices & services → Közműfigyelő → entry menu → Download diagnostics

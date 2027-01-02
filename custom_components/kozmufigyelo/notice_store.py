@@ -33,14 +33,27 @@ class NoticeStore:
         """Return whether there are notices awaiting delivery."""
         return bool(self._state and self._state.get("pending"))
 
-    async def async_record(self, first_page, notices, incomplete, matches_town):
-        """Save the new watermark and matching pending notices together."""
+    def summary(self):
+        """Describe the saved state for diagnostics."""
+        state = self._state or {}
+        return {
+            "floor": state.get("floor"),
+            "remembered": len(state.get("seen", {})),
+            "pending": len(state.get("pending", [])),
+        }
+
+    async def async_record(self, first_page, notices, incomplete, reportable, queue=True):
+        """Save the new watermark and the pending notices together.
+
+        Only notices accepted by reportable are queued. With queue false the queue is emptied, so
+        enabling the event later does not bring old notices.
+        """
         async with self._lock:
             state, new = find_new(self._state, first_page, notices, incomplete)
-            pending = list((self._state or {}).get("pending", []))
+            pending = list((self._state or {}).get("pending", [])) if queue else []
             pending_urls = {item["url"] for item in pending}
             for notice in new:
-                if notice.url not in pending_urls and matches_town(notice):
+                if queue and notice.url not in pending_urls and reportable(notice):
                     pending.append(asdict(notice))
                     pending_urls.add(notice.url)
             state["pending"] = pending
