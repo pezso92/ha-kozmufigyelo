@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "DPMV notice monitor",
-        "description": "Searches town names in DPMV news titles and excerpts. This does not confirm whether your address is affected.",
+        "description": "Searches town names in DPMV news titles and excerpts. This does not confirm whether your address is affected. Zero matches may also mean a misspelled town or one outside the DPMV service area.",
         "data": {
           "town": "Town",
           "pages": "Number of pages to check (1–3)"

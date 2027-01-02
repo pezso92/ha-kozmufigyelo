@@ -48,7 +48,9 @@ On older Home Assistant versions, you can use the manual installation below.
 | Town | For example `Szigethalom`. Accents and letter case do not matter. |
 | Number of pages to check | 1–3 listing pages, 3 by default. A page usually holds 10 notices. |
 
-You can change the number of pages later in the integration **Settings** menu. The town and remembered notices are preserved.
+You can change the number of pages later using the **gear icon** on the town entry. The town and remembered notices are preserved.
+
+New entries treat accented and unaccented town names as equivalent. If both were added previously, both entries remain. You can remove one manually if needed.
 
 ## Sensors
 
@@ -129,7 +131,8 @@ content: |-
 - Old notices stay visible while they are on the checked pages.
 - The publication time is not the start or end of the event.
 - A notice that cannot be read is skipped, logged as a warning and counted in the `unreadable_notices` attribute. The refresh fails when more notices are unreadable than readable.
-- Fetching the DPMV website directly from Home Assistant has not been verified yet.
+- A user reported 8 matches for Pécel in a real Home Assistant installation with version 0.1.1. Live new-notice event delivery has not yet been verified.
+- Zero matches may indicate a misspelling or a town outside the DPMV service area. The integration does not verify service coverage.
 
 ## Privacy
 

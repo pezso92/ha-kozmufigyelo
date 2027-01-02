@@ -48,7 +48,9 @@ Korábbi Home Assistant-verzión a kézi telepítés is használható.
 | Település neve | Például `Szigethalom`. Az ékezet, valamint a kis- és nagybetű nem számít. |
 | Vizsgált oldalak száma | 1–3 hírlistaoldal, alapértelmezetten 3. Egy oldalon jellemzően 10 közlemény van. |
 
-A vizsgált oldalak számát később az integráció **Beállítások** menüjében módosíthatod. A település és a megjegyzett közlemények megmaradnak.
+A vizsgált oldalak számát később a település bejegyzésénél lévő **fogaskerék** ikonnal módosíthatod. A település és a megjegyzett közlemények megmaradnak.
+
+Az új beállításoknál az ékezetes és ékezet nélküli településnév azonosnak számít. Ha korábban mindkettőt felvetted, mindkét bejegyzés megmarad. Az egyiket szükség esetén kézzel távolíthatod el.
 
 ## Szenzorok
 
@@ -129,7 +131,8 @@ content: |-
 - A régi közlemények is láthatók maradnak, amíg a vizsgált oldalakon szerepelnek.
 - A közzétételi idő nem az esemény kezdete vagy vége.
 - Ha egy közlemény nem olvasható ki, kihagyja, a naplóban figyelmeztet, és az `unreadable_notices` attribútumban megszámolja. Ha több az olvashatatlan közlemény, mint a kiolvasott, a frissítés hibás.
-- A DPMV oldalának közvetlen lekérését a Home Assistantból még nem igazoltuk.
+- Egy felhasználói visszajelzés szerint a 0.1.1 verzióval, valódi Home Assistantban Pécelre 8 találat érkezett. Az éles újközlemény-esemény még nincs igazolva.
+- A 0 találat elírást vagy a DPMV ellátási területén kívüli települést is jelenthet. Az integráció nem ellenőrzi a szolgáltatási területet.
 
 ## Adatvédelem
 

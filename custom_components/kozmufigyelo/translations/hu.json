@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "DPMV közleményfigyelő",
-        "description": "A DPMV hírlistájának címeiben és előnézeteiben keresi a települést. Ez nem igazolja az ingatlan érintettségét.",
+        "description": "A DPMV hírlistájának címeiben és előnézeteiben keresi a települést. Ez nem igazolja az ingatlan érintettségét. A 0 találat elírt vagy a DPMV által nem ellátott települést is jelenthet.",
         "data": {
           "town": "Település neve",
           "pages": "Vizsgált oldalak száma (1–3)"
