@@ -14,6 +14,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .const import CONF_TOWN, DOMAIN, configured_pages
+from .identity import town_unique_id
 from .notice_store import NoticeStore
 from .parser import matches, parse_listing
 from .source_health import collect_pages
@@ -23,6 +24,24 @@ STORAGE_VERSION = 1
 MAX_BYTES = 1_500_000
 _LOGGER = logging.getLogger(__name__)
 EXPECTED_ERRORS = (aiohttp.ClientError, TimeoutError, ValueError, UnicodeError)
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Migrate town IDs without changing entry IDs or deleting collisions."""
+    if entry.version != 1:
+        return False
+    unique_id = town_unique_id(entry.data[CONF_TOWN])
+    existing = hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, unique_id)
+    if existing is not None and existing.entry_id != entry.entry_id:
+        _LOGGER.warning(
+            "Town %s already has a normalized entry; keeping the existing ID for %s",
+            entry.data[CONF_TOWN],
+            entry.entry_id,
+        )
+        hass.config_entries.async_update_entry(entry, version=2)
+    else:
+        hass.config_entries.async_update_entry(entry, unique_id=unique_id, version=2)
+    return True
 
 
 def _store(hass: HomeAssistant, entry: ConfigEntry) -> Store:

@@ -5,6 +5,7 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 
 from .const import CONF_PAGES, CONF_TOWN, DEFAULT_PAGES, DOMAIN, configured_pages
+from .identity import town_unique_id
 
 
 def pages_fields(default):
@@ -15,7 +16,7 @@ def pages_fields(default):
 
 
 class KozmufigyeloFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    VERSION = 1
+    VERSION = 2
 
     @staticmethod
     @callback
@@ -27,11 +28,18 @@ class KozmufigyeloFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors = {}
         if user_input is not None:
             town = user_input[CONF_TOWN].strip()
-            if len(town) < 2 or len(town) > 80:
+            if len(town) < 2 or len(town) > 80 or town_unique_id(town) == "dpmv_":
                 errors["base"] = "invalid_town"
             else:
-                await self.async_set_unique_id("dpmv_" + town.casefold())
+                unique_id = town_unique_id(town)
+                await self.async_set_unique_id(unique_id)
                 self._abort_if_unique_id_configured()
+                # Legacy entries may not have been migrated yet or may have a collision.
+                if any(
+                    town_unique_id(entry.data[CONF_TOWN]) == unique_id
+                    for entry in self._async_current_entries()
+                ):
+                    return self.async_abort(reason="already_configured")
                 return self.async_create_entry(
                     title=f"DPMV – {town}",
                     data={CONF_TOWN: town, CONF_PAGES: user_input[CONF_PAGES]},

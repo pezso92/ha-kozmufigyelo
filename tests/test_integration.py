@@ -202,3 +202,58 @@ async def test_options_change_pages_without_removing_entry_or_notice_state(hass,
     assert website["queries"] == [{"oldal": "1"}, {"oldal": "2"}, {"oldal": "3"}]
     assert state(hass, entry, "latest").attributes["pages_checked"] == 3
     assert hass.data[DOMAIN][original_id].notice_store._state == initial_state
+
+
+async def test_normalized_town_cannot_be_added_twice(hass, website):
+    """Accent and case variants refer to the same entry."""
+    entry = await add_town(hass, town="Pécel")
+    flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {CONF_TOWN: "pecel", CONF_PAGES: 1}
+    )
+    assert result["type"] == "abort"
+    assert result["reason"] == "already_configured"
+    assert hass.config_entries.async_entries(DOMAIN) == [entry]
+
+
+async def test_migrate_legacy_town_id_preserves_state(hass, website):
+    """A legacy entry is migrated in place with its entity and notice history."""
+    entry = await add_town(hass, town="Pécel")
+    original_id = entry.entry_id
+    original_state = hass.data[DOMAIN][original_id].notice_store._state
+    original_entity = state(hass, entry, "count").entity_id
+    assert await hass.config_entries.async_unload(original_id)
+    hass.config_entries.async_update_entry(entry, unique_id="dpmv_pécel", version=1)
+    assert await hass.config_entries.async_setup(original_id)
+    await hass.async_block_till_done()
+    assert entry.version == 2
+    assert entry.unique_id == "dpmv_pecel"
+    assert entry.entry_id == original_id
+    assert state(hass, entry, "count").entity_id == original_entity
+    assert hass.data[DOMAIN][original_id].notice_store._state == original_state
+    assert not hass.data[DOMAIN][original_id].notice_store.has_pending
+
+
+async def test_migrate_colliding_legacy_entries_keeps_both(hass, website, caplog):
+    """Existing duplicate towns remain usable when their IDs normalize to the same value."""
+    first = await add_town(hass, town="Pécel")
+    await add_town(hass, town="Másik")
+    second = next(entry for entry in hass.config_entries.async_entries(DOMAIN) if entry != first)
+    first_id, second_id = first.entry_id, second.entry_id
+    original_states = [hass.data[DOMAIN][i].notice_store._state for i in (first_id, second_id)]
+    for entry in (first, second):
+        assert await hass.config_entries.async_unload(entry.entry_id)
+    hass.config_entries.async_update_entry(first, unique_id="dpmv_pécel", version=1)
+    hass.config_entries.async_update_entry(
+        second, unique_id="dpmv_pecel", version=1, data={**second.data, CONF_TOWN: "pecel"}
+    )
+    for entry in (first, second):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert first.unique_id == "dpmv_pécel"
+    assert second.unique_id == "dpmv_pecel"
+    assert first.version == second.version == 2
+    assert "keeping the existing ID" in caplog.text
+    for entry_id, original_state in zip((first_id, second_id), original_states, strict=True):
+        assert hass.data[DOMAIN][entry_id].notice_store._state == original_state
+        assert not hass.data[DOMAIN][entry_id].notice_store.has_pending
