@@ -48,6 +48,8 @@ On older Home Assistant versions, you can use the manual installation below.
 | Town | For example `Szigethalom`. Accents and letter case do not matter. |
 | Number of pages to check | 1–3 listing pages, 3 by default. A page usually holds 10 notices. |
 
+You can change the number of pages later in the integration **Settings** menu. The town and remembered notices are preserved.
+
 ## Sensors
 
 | Sensor | Content |

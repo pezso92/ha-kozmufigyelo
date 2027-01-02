@@ -3,7 +3,7 @@
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CONF_PAGES, CONF_TOWN, DOMAIN
+from .const import CONF_TOWN, DOMAIN, configured_pages
 
 ICONS = {
     "latest": "mdi:clipboard-text-search-outline",
@@ -71,7 +71,7 @@ class NoticeSensor(CoordinatorEntity, SensorEntity):
             attrs.update(
                 {
                     "town": self.entry.data[CONF_TOWN],
-                    "pages_checked": self.entry.data[CONF_PAGES],
+                    "pages_checked": configured_pages(self.entry),
                     "coverage": "listing_title_and_excerpt_only",
                     "unreadable_notices": data["invalid"],
                     "notices": [

@@ -34,5 +34,16 @@
         "name": "New notice"
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Közműfigyelő options",
+        "description": "Change the number of news listing pages to check.",
+        "data": {
+          "pages": "Number of pages to check (1–3)"
+        }
+      }
+    }
   }
 }

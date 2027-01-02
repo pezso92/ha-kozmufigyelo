@@ -13,7 +13,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_PAGES, CONF_TOWN, DOMAIN
+from .const import CONF_TOWN, DOMAIN, configured_pages
 from .notice_store import NoticeStore
 from .parser import matches, parse_listing
 from .source_health import collect_pages
@@ -37,6 +37,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     reported_failures = {}
     reported_invalid = 0
     storage_failed = False
+    pages = configured_pages(entry)
     store = _store(hass, entry)
     notices_store = NoticeStore(store, lambda: _store(hass, entry))
     await notices_store.async_load()
@@ -60,7 +61,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         nonlocal reported_failures, reported_invalid, storage_failed
         try:
             all_notices, failures, invalid = await collect_pages(
-                entry.data[CONF_PAGES], fetch_page, EXPECTED_ERRORS, cache
+                pages, fetch_page, EXPECTED_ERRORS, cache
             )
         except EXPECTED_ERRORS as err:
             raise UpdateFailed(f"DPMV first page unavailable: {err}") from err

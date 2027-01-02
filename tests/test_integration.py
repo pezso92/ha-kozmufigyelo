@@ -178,3 +178,27 @@ async def test_unreadable_notice_still_updates_success_timestamp(hass, website):
     assert state(hass, entry, "checked").state != "unknown"
     assert state(hass, entry, "latest").attributes["complete"] is False
     assert state(hass, entry, "latest").attributes["unreadable_notices"] == 1
+
+
+async def test_options_change_pages_without_removing_entry_or_notice_state(hass, website):
+    """Changing the page count reloads the same entry and preserves its notice history."""
+    entry = await add_town(hass, pages=1)
+    original_id = entry.entry_id
+    original_unique_id = entry.unique_id
+    initial_state = hass.data[DOMAIN][original_id].notice_store._state
+    assert initial_state is not None
+    website["queries"].clear()
+
+    flow = await hass.config_entries.options.async_init(original_id)
+    assert flow["step_id"] == "init"
+    assert flow["data_schema"]({})[CONF_PAGES] == 1
+    await hass.config_entries.options.async_configure(flow["flow_id"], {CONF_PAGES: 3})
+    await hass.async_block_till_done()
+
+    assert entry.entry_id == original_id
+    assert entry.unique_id == original_unique_id
+    assert entry.options[CONF_PAGES] == 3
+    assert entry.state is ConfigEntryState.LOADED
+    assert website["queries"] == [{"oldal": "1"}, {"oldal": "2"}, {"oldal": "3"}]
+    assert state(hass, entry, "latest").attributes["pages_checked"] == 3
+    assert hass.data[DOMAIN][original_id].notice_store._state == initial_state
