@@ -3,6 +3,7 @@
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
+from homeassistant.helpers import selector
 
 from .const import CONF_PAGES, CONF_TOWN, DEFAULT_PAGES, DOMAIN, configured_pages
 from .identity import town_unique_id
@@ -11,7 +12,15 @@ from .identity import town_unique_id
 def pages_fields(default):
     """Validate the number of listing pages in both forms."""
     return {
-        vol.Required(CONF_PAGES, default=default): vol.All(vol.Coerce(int), vol.Range(min=1, max=3))
+        vol.Required(CONF_PAGES, default=default): vol.All(
+            selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=1, max=3, step=1, mode=selector.NumberSelectorMode.BOX
+                )
+            ),
+            vol.In([1, 2, 3]),
+            vol.Coerce(int),
+        )
     }
 
 

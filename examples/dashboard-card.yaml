@@ -1,0 +1,42 @@
+type: markdown
+title: Közműfigyelő · Víz
+content: |
+  {% set towns = [] %}
+  {% set max_items = 5 %}
+  {% set ids = integration_entities('kozmufigyelo') %}
+  {% set ns = namespace(rows=[]) %}
+  {% for entity in ids | sort %}
+    {% set town = state_attr(entity, 'town') %}
+    {% if town and state_attr(entity, 'coverage') == 'listing_title_and_excerpt_only' and (not towns or town in towns) %}
+      {% set ns.rows = ns.rows + [entity] %}
+    {% endif %}
+  {% endfor %}
+  {% set unavailable = expand(ids) | selectattr('state', 'eq', 'unavailable') | list %}
+  {% if unavailable %}
+  ⚠️ Egyes Közműfigyelő-entitások jelenleg elérhetetlenek.
+  {% endif %}
+
+  {% if not ns.rows %}
+  Nincs megjeleníthető település. Ellenőrizd az integrációt és a kártya településlistáját.
+  {% endif %}
+  {% for entity in ns.rows %}
+  {% set town = state_attr(entity, 'town') %}
+  {% set notices = state_attr(entity, 'notices') or [] %}
+  ## 💧 {{ town }}
+
+  {% if not state_attr(entity, 'complete') %}
+  ⚠️ A lista hiányos vagy a forrás nem elérhető.
+  {% endif %}
+  {% if state_attr(entity, 'notice_storage_available') == false %}
+  ⚠️ Az események tárolása jelenleg nem elérhető.
+  {% endif %}
+  {% if notices %}
+  {% for notice in notices[:max_items] %}
+  - [{{ notice.title }}]({{ notice.url }}) · {{ notice.published_local }}
+  {% endfor %}
+  {% else %}
+  Nincs találat a vizsgált oldalakon.
+  {% endif %}
+  {% endfor %}
+
+  *A közlemény nem igazolt vízszünet. A találat hiánya sem zárja ki a kimaradást.*
