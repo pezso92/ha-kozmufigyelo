@@ -48,6 +48,8 @@ Korábbi Home Assistant-verzión a kézi telepítés is használható.
 | Település neve | Például `Szigethalom`. Az ékezet, valamint a kis- és nagybetű nem számít. |
 | Vizsgált oldalak száma | 1–3 hírlistaoldal, alapértelmezetten 3. Egy oldalon jellemzően 10 közlemény van. |
 
+A vizsgált oldalak számát később az integráció **Beállítások** menüjében módosíthatod. A település és a megjegyzett közlemények megmaradnak.
+
 ## Szenzorok
 
 | Szenzor | Tartalom |

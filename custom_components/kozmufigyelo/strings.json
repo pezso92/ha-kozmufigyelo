@@ -34,5 +34,16 @@
         "name": "Új közlemény"
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Közműfigyelő beállításai",
+        "description": "Módosítsd a vizsgált hírlistaoldalak számát.",
+        "data": {
+          "pages": "Vizsgált oldalak száma (1–3)"
+        }
+      }
+    }
   }
 }
