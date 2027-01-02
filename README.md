@@ -7,20 +7,21 @@
 [![Marketplace: egyedi tároló](https://img.shields.io/badge/Marketplace-egyedi%20t%C3%A1rol%C3%B3-41BDF5)](https://www.home-assistant.io/integrations/marketplace/)
 [![Licenc: MIT](https://img.shields.io/badge/licenc-MIT-green)](LICENSE)
 
-Magyar közműszolgáltatók nyilvános közleményei a Home Assistantban, településre szűrve. Jelenleg a **DPMV** (Dél-Pest Megyei Víziközmű Szolgáltató Zrt.) híroldalát figyeli.
+Értesítés a Home Assistantban, ha a vízszolgáltatód új közleményt ad ki a településedről. Jelenleg a **DPMV** (Dél-Pest Megyei Víziközmű Szolgáltató Zrt.) híroldalát figyeli.
+
+[Telepítés](#telepítés) · [Beállítás](#beállítás) · [Értesítés](#értesítés-új-közleményről) · [Kártya](#dashboard-kártya) · [Korlátok](#korlátok)
 
 > [!WARNING]
-> **Fontos tudnivaló (0.1.2).** A találat közlemény, nem igazolt vízszünet, és a találat hiánya sem jelenti, hogy nincs kimaradás. Fontos ügyben mindig a szolgáltató tájékoztatása az irányadó.
+> A találat közlemény, nem igazolt vízszünet, és a találat hiánya sem jelenti, hogy nincs kimaradás. Fontos ügyben mindig a szolgáltató tájékoztatása az irányadó.
 
 ## Mit tud?
 
-- **Településfigyelés:** a közlemények címében és rövid előnézetében keresi a megadott települést.
-- **Magyar ragozás:** a gyakori alakokat is felismeri, például „Pécelen”, „délegyházi”, „szigethalmi”. Az olyan utcanevek, mint a „Kerepesi út”, nem számítanak találatnak.
-- **Értesíthető:** új közleménykor eseményt küld, amelyre automatizmust építhetsz.
-- **Több település:** mindegyik külön eszközként vehető fel.
-- **Hibajelzés:** az első oldal hibájánál a találati szenzorok elérhetetlenek, a korábbi teljes letöltés időpontja látható marad.
-- **Helyi szűrés:** a település nevét nem küldi el a szolgáltatónak.
-- **Nincs külső függőség**, fiók vagy API-kulcs.
+- **A településedre szűr.** A közlemények címében és előnézetében keres, és a gyakori ragozott alakokat is felismeri, például „Pécelen” vagy „délegyházi”. Az olyan utcanevek, mint a „Kerepesi út”, nem számítanak találatnak.
+- **Új közleménykor jelez.** Eseményt küld, amelyre telefonos értesítést építhetsz.
+- **A település nélküli közleményeket is mutatja.** Ilyen például egy általános vízkorlátozási felhívás. Külön szenzort kapnak, így nem keverednek a településed találataival.
+- **Kész kártyát ad** a dashboardra, több településhez is.
+- **Jelzi, ha a forrás hibás**, ilyenkor nem mutat félrevezető nullát.
+- **Helyben szűr.** A település nevét nem küldi el a szolgáltatónak, és nem kell hozzá fiók vagy API-kulcs.
 
 ## Telepítés
 
@@ -45,48 +46,46 @@ Korábbi Home Assistant-verzión a kézi telepítés is használható.
 
 | Mező | Leírás |
 | --- | --- |
-| Település neve | Például `Szigethalom`. Az ékezet, valamint a kis- és nagybetű nem számít. |
+| Település neve | Válassz a listából, vagy írj be másikat. Az ékezet, valamint a kis- és nagybetű nem számít. A listán kívüli nevet megerősítés után veszi fel. |
 | Vizsgált oldalak száma | 1–3 hírlistaoldal, alapértelmezetten 3. Egy oldalon jellemzően 10 közlemény van. |
 
-A vizsgált oldalak számát később a település bejegyzésénél lévő **fogaskerék** ikonnal módosíthatod. A település és a megjegyzett közlemények megmaradnak.
+Több települést is felvehetsz, mindegyik külön eszköz lesz. A bejegyzésnél lévő **fogaskerékkel** később módosíthatod az oldalak számát, és bekapcsolhatod az eseményt a település nélküli közleményekre is.
 
-## Saját dashboard-kártya
+<details>
+<summary><b>A DPMV ellátási területe (20 település)</b></summary>
 
-A [Markdown-kártya mintája](examples/dashboard-card.yaml) automatikusan megkeresi a Közműfigyelő településeit, és hivatkozással listázza a legutóbbi találatokat. A dashboard szerkesztésénél adj hozzá egy Markdown-kártyát, majd a kódszerkesztőbe másold a fájl tartalmát.
+Áporka, Délegyháza, Dunavarsány, Ecser, Felsőpakony, Gyál, Inárcs, Kerepes, Kiskunlacháza, Kistarcsa, Maglód, Majosháza, Ócsa, Pécel, Péteri, Szigethalom, Szigetszentmárton, Taksony, Üllő, Vecsés
 
-A mintában a `towns` üres listája minden beállított települést megjelenít. Írj bele pontos településneveket a szűréshez, például `['Szigethalom', 'Pécel']`. Így egy korábbi, azonos településhez tartozó duplikátumot is kihagyhatsz. A `max_items` értéke a településenként megjelenített találatok számát szabályozza, legfeljebb 20-ig.
+Forrás: [DPMV, Szolgáltatási terület](https://dpmv.hu/tarsasagunkrol/szolgterulet), 2027. január 2-i állapot.
 
-Az integráció elérhetetlenségre és hiányos listára is figyelmeztet. A kártya közleményeket mutat, a szolgáltatáskiesést nem igazolja.
-
-Az új beállításoknál az ékezetes és ékezet nélküli településnév azonosnak számít. Ha korábban mindkettőt felvetted, mindkét bejegyzés megmarad. Az egyiket szükség esetén kézzel távolíthatod el.
-
-**Frissítés és visszaállítás**
-
-A 0.1.2 a településazonosítókat a helyükön migrálja. A 0.1.1-re történő egyszerű visszaváltás migrációs hibát okozhat. Frissítés előtt készíts Home Assistant biztonsági mentést. Visszaállításhoz a frissítés előtti mentést használd.
+</details>
 
 ## Szenzorok
 
-| Szenzor | Tartalom |
-| --- | --- |
-| Legutóbbi találat | A legfrissebb illeszkedő közlemény címe. Attribútumai legfeljebb 20 közlemény címét, linkjét, közzétételi idejét és előnézetét tartalmazzák. |
-| Közleménytalálatok száma | Az illeszkedő közlemények száma a vizsgált oldalakon. Nem az aktív hibák száma. |
-| Utolsó sikeres frissítés | A legutóbbi sikeres lekérdezés ideje. |
-
 Az adatok 6 óránként frissülnek.
 
-Ha egy későbbi oldal nem érhető el, a korábban letöltött oldalt a futás idejére megőrzi. Az eredmény ilyenkor vagy kihagyott közlemény esetén hiányos: `complete: false`; a `failed_pages` a hibás oldalakat sorolja fel. A `checked` az összes oldal legutóbbi sikeres letöltésének ideje, nem garantálja minden közlemény olvashatóságát. Újraindítás után az ideiglenes oldaltár és az időpont törlődik.
+| Szenzor | Tartalom |
+| --- | --- |
+| Legutóbbi találat | A településedet megnevező legfrissebb közlemény címe. |
+| Közleménytalálatok száma | Az illeszkedő közlemények száma a vizsgált oldalakon. Nem az aktív hibák száma. |
+| Település nélküli közlemény | A legfrissebb olyan közlemény címe, amelyben az integráció nem ismert fel ellátott települést. Lehet vízkorlátozás, de nyitvatartás vagy számlázás is. |
+| Utolsó sikeres frissítés | Az összes vizsgált oldal legutóbbi sikeres letöltésének ideje. |
 
-## Új közlemény esemény
+A Legutóbbi találat és a Település nélküli közlemény attribútumai legfeljebb 20 közlemény címét, linkjét, közzétételi idejét és előnézetét tartalmazzák.
 
-Az **Új közlemény** eseményentitás minden új, a településre illeszkedő közleménynél egyszer jelez. Attribútumai: `town`, `title`, `url`, `published_local`, `excerpt`.
+<details>
+<summary><b>Mi történik, ha a forrás hibás?</b></summary>
 
-- Az első beolvasás nem küld eseményt, csak megjegyzi a már meglévő közleményeket.
-- A megjegyzett állapot túléli az újraindítást. A leállás alatt megjelent közleményeket indulás után jelzi, ha még szerepelnek a vizsgált oldalakon.
-- Egy helyreállt oldalról előkerülő régi közlemény nem számít újnak.
-- Hibás oldal vagy olvashatatlan közlemény esetén az események időhatára nem lép előre. Így a később helyreálló találat még jelezhető.
-- A jelzés akár 6 órát késhet. Azonos URL és változatlan közzétételi idő mellett a szöveg módosítása nem jelez újra.
-- A küszöbbel azonos vagy annál régebbi időbélyegű közlemény nem vált ki eseményt. Az azonos percben közzétett új hír így kimaradhat.
-- A felismert találatok tartós várólistára kerülnek, és az esemény elküldése után törlődnek róla. Ha a HA a jelzés és a törlés között leáll, az adott jelzés megismétlődhet.
+- Az első oldal hibájánál a találati szenzorok elérhetetlenek, az utolsó sikeres frissítés ideje látható marad.
+- Egy későbbi oldal hibájánál a korábban letöltött tartalmát használja. Ez a tár újraindításkor törlődik.
+- Hiányos eredménynél a `complete` attribútum hamis, a `failed_pages` a hibás oldalakat sorolja fel, az `unreadable_notices` az olvashatatlan közleményeket számolja.
+- Ha több az olvashatatlan közlemény, mint a kiolvasott, a frissítés hibás.
+
+</details>
+
+## Értesítés új közleményről
+
+Az **Új közlemény** eseményentitás minden új, a településedre illeszkedő közleménynél egyszer jelez. Az első beolvasás csak megjegyzi a meglévő közleményeket. A telefonos értesítéshez cseréld ki az entitás és az értesítési művelet nevét a sajátodra:
 
 ```yaml
 alias: Új vízszolgáltatói közlemény
@@ -110,45 +109,55 @@ actions:
 
 A `mode: queued` azért kell, hogy egyszerre több új közleménynél mindegyikről kapj értesítést.
 
-Ha a helyi tárolás hibás, a találati szenzorok tovább frissülnek. A `notice_storage_available` attribútum ilyenkor hamis, az események mentését a következő lekérdezés újrapróbálja. A lemezhiba alatt a forrásból eltűnő hírek kimaradhatnak.
+Ha bekapcsoltad a település nélküli közleményeket is, ezeknél az `event_type` attribútum értéke `general_notice`, a településedre illeszkedőknél `new_notice`. A többi attribútum: `town`, `title`, `url`, `published_local`, `excerpt`.
 
-## Ikonok
+<details>
+<summary><b>Mikor jelez, és mikor nem?</b></summary>
 
-A Közműfigyelő saját, cseppbe rajzolt szem ikont használ. A helyi integrációikon Home Assistant 2026.3-tól jelenik meg. A szenzorok és az esemény külön Material Design ikonokat kapnak. Az ikon a projekt jelképe, nem a DPMV hivatalos emblémája.
+- A jelzés akár 6 órát késhet.
+- A leállás alatt megjelent közleményeket indulás után jelzi, ha még szerepelnek a vizsgált oldalakon.
+- Hibás oldal vagy olvashatatlan közlemény után a helyreálló új találat még jelezhető, a régi közlemény nem számít újnak.
+- Azonos link és változatlan közzétételi idő mellett a szöveg módosítása nem jelez újra.
+- A már megjegyzett időhatárral azonos percben közzétett új hír kimaradhat.
+- Ha a Home Assistant a jelzés és annak mentése között leáll, a jelzés megismétlődhet.
+- Ha letiltod az eseményentitást, a letiltás alatt megjelent közleményeket később sem jelzi.
+- Ha a helyi tárolás hibás, a `notice_storage_available` attribútum hamis. A szenzorok tovább frissülnek, a mentést a következő lekérdezés újrapróbálja. Ami közben eltűnik a forrásból, kimaradhat.
 
-## Példakártya
+</details>
 
-Az entitásazonosítót cseréld a sajátodra.
+## Dashboard-kártya
 
-```yaml
-type: markdown
-title: Vízszolgáltatói közlemények
-content: |-
-  {% set items = state_attr('sensor.dpmv_pecel_legutobbi_talalat', 'notices') %}
-  {% if state_attr('sensor.dpmv_pecel_legutobbi_talalat', 'complete') == false %}
-  ⚠️ Az eredmény hiányos vagy részben korábbi adatokat tartalmaz.
-  {% endif %}
-  {% if items is none %}A forrás most nem elérhető.
-  {% elif not items %}Nincs találat a vizsgált oldalakon.
-  {% else %}{% for n in items[:5] %}
-  - [{{ n.title }}]({{ n.url }}) ({{ n.published_local }})
-  {% endfor %}{% endif %}
-```
+A [kész kártya](examples/dashboard-card.yaml) magától megtalálja a beállított településeket, hivatkozással listázza a közleményeiket, és a hiányos vagy elérhetetlen forrásra is figyelmeztet.
+
+1. A dashboard szerkesztésénél adj hozzá egy **Markdown** kártyát.
+2. Válts kódszerkesztőre, és másold be a fájl tartalmát.
+3. Igény szerint módosítsd a kártya első sorait:
+
+| Beállítás | Jelentés |
+| --- | --- |
+| `towns` | Üresen minden település látszik. Szűréshez írd be a pontos neveket, például `['Szigethalom', 'Pécel']`. |
+| `max_items` | Ennyi közlemény látszik településenként, legfeljebb 20. |
+| `show_general` | `false` értékkel elrejti a település nélküli közleményeket. |
+
+## Frissítés és visszaállítás
+
+Frissítés előtt készíts Home Assistant biztonsági mentést. A 0.1.2 átalakította a települések azonosítóit, ezért a 0.1.1-re való egyszerű visszaváltás hibát okozhat. Visszaállításhoz a frissítés előtti mentést használd.
+
+Ha korábban ugyanazt a települést ékezettel és ékezet nélkül is felvetted, mindkét bejegyzés megmarad. Az egyiket kézzel törölheted.
 
 ## Korlátok
 
 - A teljes cikkeket, PDF-eket és képeket nem vizsgálja, csak a címet és a rövid előnézetet.
-- A településnevet nem tartalmazó, általános közleményekre, például egy vízkorlátozási felhívásra, nem jelez.
+- A település nélküli közlemények között olyan is lehet, amely a listán kívüli települést vagy ritka ragozott alakot említ. Azt sem tudja az integráció, hogy érintenek-e téged.
 - Nem minden ragozott alakot ismer fel.
 - A régi közlemények is láthatók maradnak, amíg a vizsgált oldalakon szerepelnek.
 - A közzétételi idő nem az esemény kezdete vagy vége.
-- Ha egy közlemény nem olvasható ki, kihagyja, a naplóban figyelmeztet, és az `unreadable_notices` attribútumban megszámolja. Ha több az olvashatatlan közlemény, mint a kiolvasott, a frissítés hibás.
-- Egy felhasználói visszajelzés szerint a 0.1.1 verzióval, valódi Home Assistantban Pécelre 8 találat érkezett. Az éles újközlemény-esemény még nincs igazolva.
-- A 0 találat elírást vagy a DPMV ellátási területén kívüli települést is jelenthet. Az integráció nem ellenőrzi a szolgáltatási területet.
+- Egy felhasználói visszajelzés szerint a 0.1.1 verzióval, valódi Home Assistantban Pécelre 8 találat érkezett. Az újközlemény-eseményt eddig csak tesztoldalon ellenőriztük, valódi új közleménnyel még nem.
+- A 0 találat elírást vagy a DPMV ellátási területén kívüli települést is jelenthet.
 
 ## Adatvédelem
 
-Az integráció csak a DPMV nyilvános hírlistáját kéri le. A szolgáltató, mint minden weboldal, látja a kérést küldő IP-címet. A beállított település neve a Home Assistantban marad.
+Az integráció csak a DPMV nyilvános hírlistáját kéri le. A szolgáltató, mint minden weboldal, látja a kérést küldő IP-címet. A beállított település neve a Home Assistantban marad. A letölthető diagnosztikai fájl sem a település nevét, sem a közlemények szövegét nem tartalmazza.
 
 ## További szolgáltatók
 
@@ -156,7 +165,7 @@ Más víz-, áram- és gázszolgáltatók forrásait még vizsgáljuk, egyik sin
 
 ## Hibabejelentés és fejlesztés
 
-Hibát és ötletet a [GitHub Issues](https://github.com/pezso92/ha-kozmufigyelo/issues) oldalon várunk. Írd meg a Home Assistant verzióját, a település nevét és a kapcsolódó naplóbejegyzést.
+Hibát és ötletet a [GitHub Issues](https://github.com/pezso92/ha-kozmufigyelo/issues) oldalon várunk. Csatold a bejegyzés menüjéből letölthető diagnosztikai fájlt. A település nevét csak akkor írd meg, ha a hibához kell, mert az oldal nyilvános.
 
 ```sh
 python -m pip install homeassistant pytest pytest-asyncio ruff
@@ -168,4 +177,4 @@ A tesztek valódi Home Assistantot indítanak helyi tesztoldallal, az élő webo
 
 ## Licenc
 
-[MIT](LICENSE). A licenc a kódra vonatkozik, a DPMV közleményeinek tartalmára nem. Ez egy független projekt, a DPMV-vel nem áll kapcsolatban.
+[MIT](LICENSE). A licenc a kódra vonatkozik, a DPMV közleményeinek tartalmára nem. Ez egy független projekt, a DPMV-vel nem áll kapcsolatban. Az ikon a projekt saját jelképe, nem a DPMV emblémája.

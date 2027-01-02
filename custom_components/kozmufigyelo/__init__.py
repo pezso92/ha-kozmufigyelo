@@ -8,16 +8,19 @@ import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_TOWN, DOMAIN, configured_pages
+from .const import CONF_TOWN, DOMAIN, configured_pages, general_events
+from .event import EVENT_NEW_NOTICE
 from .identity import town_unique_id
 from .notice_store import NoticeStore
 from .parser import matches, parse_listing
 from .source_health import collect_pages
+from .towns import names_no_town
 
 PLATFORMS = ["sensor", "event"]
 STORAGE_VERSION = 1
@@ -57,6 +60,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     reported_invalid = 0
     storage_failed = False
     pages = configured_pages(entry)
+    town = entry.data[CONF_TOWN]
     store = _store(hass, entry)
     notices_store = NoticeStore(store, lambda: _store(hass, entry))
     await notices_store.async_load()
@@ -76,6 +80,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 html = body.decode("utf-8-sig")
         return await hass.async_add_executor_job(parse_listing, html)
 
+    def select(all_notices):
+        """Split the notices by relevance, newest first."""
+        newest = sorted(all_notices, key=lambda n: n.published, reverse=True)
+        return (
+            [n for n in newest if matches(n, town)],
+            [n for n in newest if names_no_town(n, town)],
+        )
+
+    def reportable(notice):
+        """Apply the current settings, also to notices queued under earlier ones."""
+        return matches(notice, town) or (general_events(entry) and names_no_town(notice, town))
+
+    def event_enabled():
+        """Without the event entity nothing would empty the queue."""
+        registry = er.async_get(hass)
+        entity_id = registry.async_get_entity_id(
+            "event", DOMAIN, f"{entry.entry_id}_{EVENT_NEW_NOTICE}"
+        )
+        return entity_id is None or not registry.async_get(entity_id).disabled
+
     async def update():
         nonlocal reported_failures, reported_invalid, storage_failed
         try:
@@ -93,11 +117,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if invalid and invalid != reported_invalid:
             _LOGGER.warning("%s DPMV notices could not be read and were skipped", invalid)
         reported_invalid = invalid
-        selected = sorted(
-            (n for n in all_notices if matches(n, entry.data[CONF_TOWN])),
-            key=lambda n: n.published,
-            reverse=True,
-        )
+        selected, general = select(all_notices)
         # Remember all towns so changes to matching cannot turn old notices into new ones.
         try:
             await notices_store.async_record(
@@ -106,7 +126,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 # Unreadable boxes can hide notices below the visible first-page floor.
                 # Keep the previous floor until both pages and notices are readable.
                 bool(failures or invalid),
-                lambda notice: matches(notice, entry.data[CONF_TOWN]),
+                reportable,
+                event_enabled(),
             )
         except (OSError, HomeAssistantError) as err:
             if not storage_failed:
@@ -120,6 +141,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         complete = not failures and not invalid
         return {
             "notices": selected,
+            "general": general,
+            "listed": len(all_notices),
             "invalid": invalid,
             "checked": dt_util.utcnow() if not failures else previous.get("checked"),
             "failed_pages": sorted(failures),
@@ -135,6 +158,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         update_interval=timedelta(hours=6),
     )
     coordinator.notice_store = notices_store
+    coordinator.reportable = reportable
     await coordinator.async_config_entry_first_refresh()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

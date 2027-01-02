@@ -1,42 +1,49 @@
 type: markdown
 title: Közműfigyelő · Víz
 content: |
+  {# Beállítások: üres lista = minden település, például ['Szigethalom', 'Pécel'] #}
   {% set towns = [] %}
   {% set max_items = 5 %}
-  {% set ids = integration_entities('kozmufigyelo') %}
-  {% set ns = namespace(rows=[]) %}
-  {% for entity in ids | sort %}
-    {% set town = state_attr(entity, 'town') %}
-    {% if town and state_attr(entity, 'coverage') == 'listing_title_and_excerpt_only' and (not towns or town in towns) %}
+  {% set show_general = true %}
+  {% set ids = integration_entities('kozmufigyelo') | sort %}
+  {% set ns = namespace(rows=[], general=none) %}
+  {% for entity in ids %}
+    {% set scope = state_attr(entity, 'scope') %}
+    {% if scope == 'town' and (not towns or state_attr(entity, 'town') in towns) %}
       {% set ns.rows = ns.rows + [entity] %}
+    {% elif scope == 'no_town_named' and ns.general is none %}
+      {% set ns.general = entity %}
     {% endif %}
   {% endfor %}
-  {% set unavailable = expand(ids) | selectattr('state', 'eq', 'unavailable') | list %}
-  {% if unavailable %}
+  {% if expand(ids) | selectattr('state', 'eq', 'unavailable') | list %}
   ⚠️ Egyes Közműfigyelő-entitások jelenleg elérhetetlenek.
-  {% endif %}
-
-  {% if not ns.rows %}
+  {% elif not ns.rows %}
   Nincs megjeleníthető település. Ellenőrizd az integrációt és a kártya településlistáját.
   {% endif %}
   {% for entity in ns.rows %}
-  {% set town = state_attr(entity, 'town') %}
   {% set notices = state_attr(entity, 'notices') or [] %}
-  ## 💧 {{ town }}
+
+  ## 💧 {{ state_attr(entity, 'town') }}
 
   {% if not state_attr(entity, 'complete') %}
-  ⚠️ A lista hiányos vagy a forrás nem elérhető.
+  ⚠️ A lista hiányos vagy részben korábbi adatokat tartalmaz.
   {% endif %}
   {% if state_attr(entity, 'notice_storage_available') == false %}
   ⚠️ Az események tárolása jelenleg nem elérhető.
   {% endif %}
-  {% if notices %}
   {% for notice in notices[:max_items] %}
   - [{{ notice.title }}]({{ notice.url }}) · {{ notice.published_local }}
-  {% endfor %}
   {% else %}
   Nincs találat a vizsgált oldalakon.
-  {% endif %}
   {% endfor %}
+  {% endfor %}
+  {% if show_general and ns.general and state_attr(ns.general, 'notices') %}
+
+  ## 📢 Település nélküli közlemények
+
+  {% for notice in state_attr(ns.general, 'notices')[:max_items] %}
+  - [{{ notice.title }}]({{ notice.url }}) · {{ notice.published_local }}
+  {% endfor %}
+  {% endif %}
 
   *A közlemény nem igazolt vízszünet. A találat hiánya sem zárja ki a kimaradást.*

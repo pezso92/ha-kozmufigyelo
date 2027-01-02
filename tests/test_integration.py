@@ -82,9 +82,12 @@ async def website():
 async def add_town(hass, town="Pécel", pages=1):
     """Add a town through the config flow and return its entry."""
     flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-    await hass.config_entries.flow.async_configure(
+    result = await hass.config_entries.flow.async_configure(
         flow["flow_id"], {CONF_TOWN: town, CONF_PAGES: pages}
     )
+    if result["type"] == "form":
+        assert result["step_id"] == "unknown_town"
+        await hass.config_entries.flow.async_configure(flow["flow_id"], {})
     await hass.async_block_till_done()
     return hass.config_entries.async_entries(DOMAIN)[0]
 
@@ -293,7 +296,8 @@ async def test_dashboard_card_filters_towns_and_warns_on_failure(hass, website):
     content = card["content"].replace("{% set towns = [] %}", "{% set towns = ['Pécel'] %}")
     rendered = Template(content, hass).async_render(parse_result=False, strict=True)
     assert "## 💧 Pécel" in rendered
-    assert "## 💧 Szigethalom" not in rendered
+    assert rendered.count("## 💧") == 1
+    assert rendered.count("Felhívás - Vízkorlátozás") == 1
     assert "https://dpmv.hu/hirek/" in rendered
     website["status"] = 503
     for coordinator in hass.data[DOMAIN].values():
@@ -301,3 +305,4 @@ async def test_dashboard_card_filters_towns_and_warns_on_failure(hass, website):
     await hass.async_block_till_done()
     rendered = Template(content, hass).async_render(parse_result=False, strict=True)
     assert "elérhetetlenek" in rendered
+    assert "Nincs megjeleníthető" not in rendered

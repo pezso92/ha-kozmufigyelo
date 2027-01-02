@@ -7,6 +7,7 @@ from .const import CONF_TOWN, DOMAIN, configured_pages
 
 ICONS = {
     "latest": "mdi:clipboard-text-search-outline",
+    "general": "mdi:bullhorn-outline",
     "count": "mdi:counter",
     "checked": "mdi:clock-check-outline",
 }
@@ -16,7 +17,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     """Create notice sensors."""
     coordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
-        [NoticeSensor(coordinator, entry, kind) for kind in ("latest", "count", "checked")]
+        [NoticeSensor(coordinator, entry, kind) for kind in ICONS]
     )
 
 
@@ -55,7 +56,13 @@ class NoticeSensor(CoordinatorEntity, SensorEntity):
             return len(data["notices"])
         if self.kind == "checked":
             return data["checked"]
-        return data["notices"][0].title[:255] if data["notices"] else None
+        notices = self._notices
+        return notices[0].title[:255] if notices else None
+
+    @property
+    def _notices(self):
+        """Return the notices this sensor shows."""
+        return self.coordinator.data["general" if self.kind == "general" else "notices"]
 
     @property
     def extra_state_attributes(self):
@@ -67,11 +74,12 @@ class NoticeSensor(CoordinatorEntity, SensorEntity):
             "failed_pages": data["failed_pages"],
             "notice_storage_available": data["notice_storage_available"],
         }
-        if self.kind == "latest":
+        if self.kind in ("latest", "general"):
             attrs.update(
                 {
                     "town": self.entry.data[CONF_TOWN],
                     "pages_checked": configured_pages(self.entry),
+                    "scope": "no_town_named" if self.kind == "general" else "town",
                     "coverage": "listing_title_and_excerpt_only",
                     "unreadable_notices": data["invalid"],
                     "notices": [
@@ -81,7 +89,7 @@ class NoticeSensor(CoordinatorEntity, SensorEntity):
                             "published_local": n.published,
                             "excerpt": n.excerpt,
                         }
-                        for n in data["notices"][:20]
+                        for n in self._notices[:20]
                     ],
                 }
             )
